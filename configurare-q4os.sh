@@ -630,12 +630,15 @@ update_info=kickerrc.upd:kde_3_5_taskbarEnums
 [General]
 ShowAllWindows=true
 ShowWindowListBtn=false
-GroupTasks=1
-DrawButtons=false
-DisplayIconsNText=0
-MaximumButtonWidth=200
+GroupTasks=2
+DisplayIconsNText=2
+IconSize=32
+MinimumButtonHeight=41
+SortByApp=true
 
 [Appearance]
+DrawButtons=false
+ShowButtonOnHover=true
 UseCustomColors=true
 ActiveTaskTextColor=255,255,255
 InactiveTaskTextColor=255,255,255
@@ -646,12 +649,15 @@ EOF
 UseGlobalSettings=true
 ShowAllWindows=true
 ShowWindowListBtn=false
-GroupTasks=1
-DrawButtons=false
-DisplayIconsNText=0
-MaximumButtonWidth=200
+GroupTasks=2
+DisplayIconsNText=2
+IconSize=32
+MinimumButtonHeight=41
+SortByApp=true
 
 [Appearance]
+DrawButtons=false
+ShowButtonOnHover=true
 UseCustomColors=true
 ActiveTaskTextColor=255,255,255
 InactiveTaskTextColor=255,255,255
