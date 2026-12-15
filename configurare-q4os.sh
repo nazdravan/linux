@@ -907,6 +907,14 @@ ShowFlag=false
 ShowSingle=false
 EOF
 
+    # --- Zona de notificare (tray): fără programe de prisos, ca la contul de administrator Q4OS.
+    # Pornirea lor depinde de câte o cheie Autostart; rămân kxkb (tastatura) și kmix (volumul).
+    printf '[General]\nAutoStart=false\n'  | scrie "$C/klipperrc"          # istoricul clipboardului
+    printf '[General]\nAutostart=false\nEnabled=false\n' | scrie "$C/korgacrc"   # alarme calendar
+    printf '[General]\nAutoStart=false\n'  | scrie "$C/ksensorsrc"         # senzori de temperatură
+    printf '[General]\nAutostart=false\n'  | scrie "$C/tdehwdevicetrayrc"  # dispozitive hardware
+    printf '[General]\nAutostart=false\n'  | scrie "$C/tderandrtrayrc"     # rezoluția ecranului
+
     # --- Desktop: fundal, fără ecran de blocare --------------------------------
     scrie "$C/kdesktoprc" <<EOF
 [Desktop0]
