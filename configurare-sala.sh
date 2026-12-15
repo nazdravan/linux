@@ -32,6 +32,8 @@ EXECUTANTI="${EXECUTANTI:-cangurul furnica}"   # executanți pentru algoritmi (g
 LIBREOFFICE="${LIBREOFFICE:-1}"          # 1 = și LibreOffice, de rezervă (în meniul cu toate programele)
 TEMA_WIN10="${TEMA_WIN10:-1}"             # 1 = descarcă tema și iconițele Windows 10
 ACTUALIZARE="${ACTUALIZARE:-1}"           # 1 = instalează și actualizările sistemului
+FUNDAL_IMAGINE="${FUNDAL_IMAGINE:-}"    # imaginea de fundal (cale sau URL); gol = img/fundal.jpg din proiect, "generat" = albastru
+SURSA="${SURSA:-https://raw.githubusercontent.com/nazdravan/linux/main}"   # de aici se descarcă img/fundal.jpg
 # -----------------------------------------------------------------------------
 
 set -Eeuo pipefail
@@ -39,7 +41,7 @@ set -Eeuo pipefail
 DATE_DIR=/var/lib/cont-elev
 SABLON="$DATE_DIR/sablon"
 LOG=/var/log/configurare-sala.log
-FUNDAL=/usr/share/backgrounds/sala/fundal.png
+FUNDAL=/usr/share/backgrounds/sala/fundal.jpg
 PASI_ESUATI=()
 
 albastru=$'\033[1;34m'; verde=$'\033[1;32m'; galben=$'\033[1;33m'; rosu=$'\033[1;31m'; gri=$'\033[0m'
@@ -56,6 +58,26 @@ optional() {
 }
 
 are_systemd() { [ -d /run/systemd/system ]; }
+
+# Copiază imaginea de fundal în $1: FUNDAL_IMAGINE (cale sau URL), altfel img/fundal.jpg
+# de lângă script (pe stick), altfel $SURSA/img/fundal.jpg. Întoarce 1 dacă nu o are.
+ia_fundal() {
+    local tinta="$1" sursa="$FUNDAL_IMAGINE" langa tmp
+    langa="$(dirname "$(readlink -f "$0")")/img/fundal.jpg"
+    if [ -z "$sursa" ]; then
+        if [ -f "$langa" ]; then sursa="$langa"; else sursa="$SURSA/img/fundal.jpg"; fi
+    fi
+    [ "$sursa" != generat ] || return 1
+    tmp="$(mktemp)"
+    case "$sursa" in
+        http://*|https://*) wget -q -O "$tmp" "$sursa" || { rm -f "$tmp"; return 1; } ;;
+        *) cp "$sursa" "$tmp" 2>/dev/null || { rm -f "$tmp"; return 1; } ;;
+    esac
+    case "$(head -c 4 "$tmp" | od -An -tx1 | tr -d ' \n')" in
+        ffd8ff*|89504e47) install -D -m 644 "$tmp" "$tinta"; rm -f "$tmp"; ok "Fundal de ecran: $sursa" ;;
+        *) rm -f "$tmp"; return 1 ;;
+    esac
+}
 
 # =============================================================================
 verificari() {
@@ -443,9 +465,13 @@ instaleaza_tema() {
         fi
     fi
 
-    # Fundal albastru în stilul Windows 10 (generat aici, fără imagini protejate).
-    install -d "$(dirname "$FUNDAL")"
-    python3 - "$FUNDAL" <<'PY'
+    # Fundalul: img/fundal.jpg din proiect (vezi ia_fundal); dacă nu se poate lua,
+    # un fundal albastru în stilul Windows 10, generat aici.
+    if ! ia_fundal "$FUNDAL"; then
+        [ "$FUNDAL_IMAGINE" = generat ] || avert "Nu am găsit imaginea de fundal; generez un fundal albastru"
+        FUNDAL="${FUNDAL%.jpg}.png"
+        install -d "$(dirname "$FUNDAL")"
+        python3 - "$FUNDAL" <<'PY'
 import struct, sys, zlib
 W, H = 1920, 1080
 sus, jos = (4, 20, 48), (0, 110, 200)
@@ -466,8 +492,9 @@ png = b"\x89PNG\r\n\x1a\n" + bucata(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 2,
       + bucata(b"IDAT", zlib.compress(bytes(linii), 9)) + bucata(b"IEND", b"")
 open(sys.argv[1], "wb").write(png)
 PY
-    chmod 644 "$FUNDAL"
-    ok "Fundal de ecran"
+        chmod 644 "$FUNDAL"
+        ok "Fundal de ecran (generat)"
+    fi
 }
 
 # =============================================================================

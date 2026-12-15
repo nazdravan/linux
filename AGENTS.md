@@ -33,6 +33,9 @@ resetează. Utilizatorul (profesor de informatică) scrie în română — răsp
 - `dezinstalare.sh` — anulează toate cele trei scripturi (șterge contul elev, restaurează `*.inainte-de-sala`,
   scoate tema/zram/BFQ/politica Firefox); păstrează programele și `/srv/lucrari`. Când un script nou scrie
   fișiere în sistem, adaugă-le și aici.
+- Fundalul: `img/fundal.jpg` (1920×1080); funcția `ia_fundal` din fiecare script îl ia de lângă script
+  (stick) sau din `$SURSA/img/fundal.jpg`; `FUNDAL_IMAGINE=` îl schimbă (cale/URL, `generat` = albastru,
+  care e și rezerva dacă imaginea lipsește).
 - `docs/index.html` — pagina de prezentare (GitHub Pages, sursa main /docs); pozele în `docs/img/` cu `credits.json`.
 - `README.md` — instrucțiuni pentru profesor (instalare, `cont-elev`, clonare Clonezilla, antiX).
 

@@ -157,7 +157,7 @@ avert "zram și earlyoom rămân instalate (ajută și fără sală). Le scoți 
 # -----------------------------------------------------------------------------
 pas "Tema și fundalul"
 sterge /opt/trinity/share/icons/Windows-10 /usr/share/themes/Windows-10 /usr/share/icons/Windows-10 \
-       /usr/share/icewm/themes/Scoala-Win10 /usr/share/backgrounds/sala /usr/share/wallpaper/sala-fundal.png \
+       /usr/share/icewm/themes/Scoala-Win10 /usr/share/backgrounds/sala /usr/share/wallpaper/sala-fundal.png /usr/share/wallpaper/sala-fundal.jpg \
        /usr/share/sala
 
 pas "Gata"

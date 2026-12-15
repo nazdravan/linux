@@ -30,6 +30,8 @@ LIBREOFFICE="${LIBREOFFICE:-1}"          # 1 = și LibreOffice, de rezervă (în
 BARA_PERSONALIZATA="${BARA_PERSONALIZATA:-0}"   # 1 = bara de jos ca în Windows 10 (implicit: bara Q4OS)
 TEMA_WIN10="${TEMA_WIN10:-1}"              # 1 = descarcă tema GTK și iconițele Windows 10
 ACTUALIZARE="${ACTUALIZARE:-1}"            # 1 = instalează și actualizările sistemului
+FUNDAL_IMAGINE="${FUNDAL_IMAGINE:-}"    # imaginea de fundal (cale sau URL); gol = img/fundal.jpg din proiect, "generat" = albastru
+SURSA="${SURSA:-https://raw.githubusercontent.com/nazdravan/linux/main}"   # de aici se descarcă img/fundal.jpg
 # -----------------------------------------------------------------------------
 
 set -Eeuo pipefail
@@ -38,7 +40,7 @@ DATE_DIR=/var/lib/cont-elev
 SABLON="$DATE_DIR/sablon"
 LOG=/var/log/configurare-sala.log
 RESURSE=/usr/share/sala
-FUNDAL="$RESURSE/fundal.png"
+FUNDAL="$RESURSE/fundal.jpg"
 TDM_DIR=/etc/trinity/tdm
 PASI_ESUATI=()
 
@@ -48,6 +50,26 @@ ok()     { printf '%s    ✔ %s%s\n' "$verde" "$*" "$gri"; }
 avert()  { printf '%s    ! %s%s\n' "$galben" "$*" "$gri"; }
 eroare() { printf '%s    ✘ %s%s\n' "$rosu" "$*" "$gri" >&2; }
 trap 'eroare "Eroare neașteptată la linia $LINENO (comanda: $BASH_COMMAND). Vezi $LOG"' ERR
+
+# Copiază imaginea de fundal în $1: FUNDAL_IMAGINE (cale sau URL), altfel img/fundal.jpg
+# de lângă script (pe stick), altfel $SURSA/img/fundal.jpg. Întoarce 1 dacă nu o are.
+ia_fundal() {
+    local tinta="$1" sursa="$FUNDAL_IMAGINE" langa tmp
+    langa="$(dirname "$(readlink -f "$0")")/img/fundal.jpg"
+    if [ -z "$sursa" ]; then
+        if [ -f "$langa" ]; then sursa="$langa"; else sursa="$SURSA/img/fundal.jpg"; fi
+    fi
+    [ "$sursa" != generat ] || return 1
+    tmp="$(mktemp)"
+    case "$sursa" in
+        http://*|https://*) wget -q -O "$tmp" "$sursa" || { rm -f "$tmp"; return 1; } ;;
+        *) cp "$sursa" "$tmp" 2>/dev/null || { rm -f "$tmp"; return 1; } ;;
+    esac
+    case "$(head -c 4 "$tmp" | od -An -tx1 | tr -d ' \n')" in
+        ffd8ff*|89504e47) install -D -m 644 "$tmp" "$tinta"; rm -f "$tmp"; ok "Fundal de ecran: $sursa" ;;
+        *) rm -f "$tmp"; return 1 ;;
+    esac
+}
 
 scrie() { install -d "$(dirname "$1")"; cat > "$1"; }
 are_systemd() { [ -d /run/systemd/system ]; }
@@ -393,7 +415,7 @@ instaleaza_teme() {
         fi
     fi
 
-    # Imagini generate aici: fundal albastru, fundalul închis al barei de jos
+    # Imagini generate aici: fundal albastru (de rezervă), fundalul închis al barei de jos
     # și butonul Start (grilă de 3x3 pătrățele albe).
     install -d "$RESURSE"
     python3 - "$RESURSE" <<'PY'
@@ -432,7 +454,12 @@ def start(x, y):
 png(f"{D}/start.png", 32, 32, start)
 PY
     chmod -R a+rX "$RESURSE"
-    ok "Fundal de ecran, bara de jos, butonul Start"
+    ok "Bara de jos, butonul Start"
+    # Fundalul: img/fundal.jpg din proiect (vezi ia_fundal); altfel cel albastru generat mai sus.
+    if ! ia_fundal "$FUNDAL"; then
+        [ "$FUNDAL_IMAGINE" = generat ] || avert "Nu am găsit imaginea de fundal; rămâne fundalul albastru generat"
+        FUNDAL="$RESURSE/fundal.png"
+    fi
 }
 
 # =============================================================================

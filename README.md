@@ -20,7 +20,7 @@ Mai jos e descrisă varianta Mint; diferențele sunt la [Varianta antiX](#varian
 
 | | |
 |---|---|
-| **Aspect Windows 10** | bara jos, meniu Start, ceas și dată în dreapta, „Arată desktopul" în colț, temă și iconițe Windows 10, fundal albastru, un singur spațiu de lucru |
+| **Aspect Windows 10** | bara jos, meniu Start, ceas și dată în dreapta, „Arată desktopul" în colț, temă și iconițe Windows 10, fundalul din `img/fundal.jpg`, un singur spațiu de lucru |
 | **Programe** | [ArtCraft](https://getartcraft.com/apps) WordCraft / GridCraft / DeckCraft (în loc de Word / Excel / PowerPoint), PDFCraft (PDF), LibreOffice de rezervă, KolourPaint (în loc de Paint), un editor de text simplu (în loc de Notepad), Firefox și Chromium, VLC (filme, muzică); pentru algoritmi și programare **Cangurul**, **Furnica**, **Thonny** (Python) și **Visual Studio Code** |
 | **Ca în Office** | WordCraft, GridCraft și DeckCraft au panglică ca Office și lucrează direct cu **.docx, .xlsx, .pptx**; se descarcă de pe GitHub (ultima versiune, verificată cu SHA256) |
 | **2 GB RAM + HDD** | zram (memorie comprimată), earlyoom (închide o filă de browser în loc să blocheze calculatorul; nu închide niciodată programele de birou), BFQ pentru HDD, fără efecte grafice, Firefox cu uBlock Origin și mai puține procese |
@@ -65,8 +65,9 @@ Cu `PASTREAZA_ELEV=1` contul elev rămâne, cu `STERGE_LUCRARI=1` se șterge și
 
 ### 2. Rulează scriptul
 
-Copiază `configurare-sala.sh` pe calculator (de pe stick sau descarcă-l), deschide
-**Terminalul** în dosarul cu scriptul și scrie:
+Copiază `configurare-sala.sh` pe calculator (de pe stick sau descarcă-l; pune lângă el și dosarul
+`img/` cu `fundal.jpg`, altfel fundalul se descarcă de pe GitHub), deschide **Terminalul** în
+dosarul cu scriptul și scrie:
 
 ```bash
 sudo bash configurare-sala.sh
@@ -93,6 +94,7 @@ sudo ELEV_PAROLA=1234 AUTOLOGIN=0 TASTATURI=us,ro,ru VARIANTE=,std, bash configu
 | `RESETARE` | `Desktop .local/share/Trash` | ce se reface la resetare: Desktopul și Coșul de gunoi; se pot adăuga și alte dosare, de ex. `"Desktop .local/share/Trash Downloads Documents"`; `tot` = tot contul, ca la un cont nou |
 | `TEMA_WIN10` | `1` | descarcă tema Windows 10 (altfel rămâne tema Mint, albastră) |
 | `ACTUALIZARE` | `1` | instalează și actualizările sistemului |
+| `FUNDAL_IMAGINE` | gol | imaginea de fundal: o cale sau un URL (JPEG/PNG); gol = `img/fundal.jpg` de lângă script sau de pe GitHub; `generat` = fundal albastru |
 
 ### 3. Verifică pe primul calculator
 
