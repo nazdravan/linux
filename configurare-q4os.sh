@@ -27,6 +27,7 @@ VSCODE="${VSCODE:-1}"                    # 1 = Visual Studio Code
 CHROMIUM="${CHROMIUM:-1}"                # 1 = și Chromium (al doilea browser)
 EXECUTANTI="${EXECUTANTI:-cangurul furnica}"   # executanți pentru algoritmi (github.com/nazdravan)
 LIBREOFFICE="${LIBREOFFICE:-1}"          # 1 = și LibreOffice, de rezervă (în meniul cu toate programele)
+BARA_PERSONALIZATA="${BARA_PERSONALIZATA:-0}"   # 1 = bara de jos ca în Windows 10 (implicit: bara Q4OS)
 TEMA_WIN10="${TEMA_WIN10:-1}"              # 1 = descarcă tema GTK și iconițele Windows 10
 ACTUALIZARE="${ACTUALIZARE:-1}"            # 1 = instalează și actualizările sistemului
 # -----------------------------------------------------------------------------
@@ -125,7 +126,7 @@ instaleaza_pachete() {
 
     apt-get "${apt_opt[@]}" install --no-install-recommends \
         rsync unzip wget python3 zram-tools earlyoom \
-        firefox-esr kolourpaint-trinity kate-trinity vlc
+        firefox-esr dolphin-trinity kolourpaint-trinity kate-trinity vlc
     ok "Firefox, KolourPaint (în loc de Paint), KWrite (în loc de Notepad), VLC, zram, earlyoom"
 
 }
@@ -213,8 +214,13 @@ instaleaza_programare() {
         else avert "Nu am putut instala Thonny"; PASI_ESUATI+=("Thonny"); fi
     fi
     [ "$VSCODE" = "1" ] || return 0
+    # .deb-urile noi de VS Code au lansatorul com.microsoft.VSCode.desktop (nu code.desktop)
+    legatura_code() {
+        [ -e /usr/share/applications/code.desktop ] || [ ! -e /usr/share/applications/com.microsoft.VSCode.desktop ] \
+            || ln -s com.microsoft.VSCode.desktop /usr/share/applications/code.desktop
+    }
     if dpkg-query -W -f='${Status}' code 2>/dev/null | grep 'ok installed' >/dev/null; then
-        ok "Visual Studio Code este deja instalat (se actualizează prin apt)"; return 0
+        ok "Visual Studio Code este deja instalat (se actualizează prin apt)"; legatura_code; return 0
     fi
     local tmp; tmp="$(mktemp -d)"; chmod 755 "$tmp"
     # Fără comanda „copilot" pusă în PATH pentru elevi.
@@ -223,6 +229,7 @@ instaleaza_programare() {
        && dpkg-deb -f "$tmp/code.deb" Package 2>/dev/null | grep -x code >/dev/null \
        && apt-get "${apt_opt[@]}" install --no-install-recommends "$tmp/code.deb"; then
         ok "Visual Studio Code $(dpkg-query -W -f='${Version}' code 2>/dev/null | cut -d- -f1)"
+        legatura_code
     else
         avert "Nu am putut instala Visual Studio Code"; PASI_ESUATI+=("Visual Studio Code")
     fi
@@ -453,9 +460,76 @@ EOF
     printf '[Main]\nAutostart=false\nDisabled=true\n' | scrie "$C/khotkeysrc"
     printf '[General]\nloginMode=default\nconfirmLogout=true\n' | scrie "$C/ksmserverrc"
 
+    # --- Programe implicite: Dolphin (foldere) și Firefox (web) în loc de Konqueror ---
+    scrie "$C/profilerc" <<'EOF'
+[application/x-deb]
+AllowAsDefault=true
+Application=appsetup2.exu.desktop
+GenericServiceType=Application
+ServiceType=application/x-deb
+
+[inode/directory - 1]
+AllowAsDefault=true
+Application=d3lphin.desktop
+GenericServiceType=Application
+Preference=1
+ServiceType=inode/directory
+
+[text/html - 1]
+AllowAsDefault=true
+Application=firefox-esr.desktop
+GenericServiceType=Application
+Preference=1
+ServiceType=text/html
+
+[application/xhtml+xml - 1]
+AllowAsDefault=true
+Application=firefox-esr.desktop
+GenericServiceType=Application
+Preference=1
+ServiceType=application/xhtml+xml
+EOF
+
+    # --- Dolphin: panoul din stânga cu Home și toate folderele din Home; fără al doilea panou ---
+    local ds="$S/.trinity/share/apps/d3lphin" f nume icon
+    install -d "$ds"
+    {
+        printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
+        for f in ":Home:folder_home:" "Desktop:Desktop:desktop:/Desktop" "Documents:Documents:folder:/Documents" \
+                 "Downloads:Downloads:folder:/Downloads" "Music:Music:folder:/Music" \
+                 "Pictures:Pictures:folder:/Pictures" "Public:Public:folder:/Public" \
+                 "Templates:Templates:folder:/Templates" "Videos:Videos:folder:/Videos"; do
+            IFS=: read -r _ nume icon sub <<< "$f"
+            printf ' <bookmark icon="%s" href="file://%s%s" >\n  <title>%s</title>\n  <info>\n   <metadata owner="http://www.kde.org" />\n  </info>\n </bookmark>\n' \
+                "$icon" "$ACASA" "$sub" "$nume"
+        done
+        printf ' <bookmark icon="trashcan_full" href="trash:/" >\n  <title>Trash</title>\n  <info>\n   <metadata owner="http://www.kde.org" />\n  </info>\n </bookmark>\n</xbel>\n'
+    } | scrie "$ds/bookmarks.xml"
+    # Lansatorul Dolphin are "%u" între ghilimele: fără argument devine "" și Dolphin se deschide în /.
+    # Copia din profil (fără ghilimele) îl face să pornească în Home.
+    if [ -f /opt/trinity/share/applications/tde/d3lphin.desktop ]; then
+        sed 's/"%u"/%u/' /opt/trinity/share/applications/tde/d3lphin.desktop \
+            | scrie "$S/.trinity/share/applications/tde/d3lphin.desktop"
+    fi
+    scrie "$C/d3lphinrc" <<EOF
+[General]
+Home URL=file://$ACASA
+Editable URL=false
+Split View=false
+
+[leftSidebar]
+Selected Page=Bookmarks
+Visible=true
+Width=170
+
+[rightSidebar]
+Visible=false
+EOF
+
     # --- Culori, fonturi, iconițe, limbă (ca în Windows 10) ------------------
     scrie "$C/kdeglobals" <<EOF
 [General]
+BrowserApplication=firefox-esr.desktop
 background=240,240,240
 foreground=0,0,0
 windowBackground=255,255,255
@@ -537,7 +611,10 @@ ColoredBorder=false
 MenuClose=false
 EOF
 
-    # --- Bara de jos ca în Windows 10 -----------------------------------------
+    # --- Bara de jos: implicit rămâne cea din Q4OS (închisă la culoare, doar iconițe, ca în live).
+    # BARA_PERSONALIZATA=1 pune bara de mai jos (Windows 10). Atenție: în ktaskbarrc valorile sunt
+    # NUME (DisplayIconsOnly, GroupAlways), nu numere — numerele sunt ignorate de Q4OS 6.
+    if [ "$BARA_PERSONALIZATA" = "1" ]; then
     scrie "$C/kickerrc" <<EOF
 [\$Version]
 update_info=kickerrc.upd:kde_3_1_sizeChanges,kickerrc.upd:kde_3_4_reverseLayout
@@ -561,7 +638,7 @@ Applets2=KMenuButton_1,ServiceButton_1,ServiceButton_2,ServiceButton_3,ServiceBu
 [menus]
 MenuEntryFormat=NameOnly
 FirstRun=true
-Favorites=ai.storyteller.wordcraft.desktop,ai.storyteller.gridcraft.desktop,ai.storyteller.deckcraft.desktop,tde-kolourpaint.desktop,tde-kwrite.desktop,cangurul.desktop,furnica.desktop,org.thonny.Thonny.desktop,code.desktop,firefox-esr.desktop,${CHR_FAV}tde-Home.desktop
+Favorites=ai.storyteller.wordcraft.desktop,ai.storyteller.gridcraft.desktop,ai.storyteller.deckcraft.desktop,tde-kolourpaint.desktop,tde-kwrite.desktop,cangurul.desktop,furnica.desktop,org.thonny.Thonny.desktop,code.desktop,firefox-esr.desktop,${CHR_FAV}tde-d3lphin.desktop
 
 [KMenu]
 CustomIcon=$RESURSE/start.png
@@ -576,8 +653,8 @@ EnableTileBackground=false
 FreeSpace2=0
 
 [ServiceButton_1]
-DesktopFile[\$e]=/opt/trinity/share/applications/tde/Home.desktop
-StorageId[\$e]=tde-Home.desktop
+DesktopFile[\$e]=/opt/trinity/share/applications/tde/d3lphin.desktop
+StorageId[\$e]=tde-d3lphin.desktop
 FreeSpace2=0
 
 [ServiceButton_2]
@@ -630,8 +707,8 @@ update_info=kickerrc.upd:kde_3_5_taskbarEnums
 [General]
 ShowAllWindows=true
 ShowWindowListBtn=false
-GroupTasks=2
-DisplayIconsNText=2
+GroupTasks=GroupAlways
+DisplayIconsNText=DisplayIconsOnly
 IconSize=32
 MinimumButtonHeight=41
 SortByApp=true
@@ -649,8 +726,8 @@ EOF
 UseGlobalSettings=true
 ShowAllWindows=true
 ShowWindowListBtn=false
-GroupTasks=2
-DisplayIconsNText=2
+GroupTasks=GroupAlways
+DisplayIconsNText=DisplayIconsOnly
 IconSize=32
 MinimumButtonHeight=41
 SortByApp=true
@@ -680,6 +757,110 @@ Foreground_Color=255,255,255
 Background_Color=32,32,32
 Font=DejaVu Sans,9,-1,5,50,0,0,0,0,0
 EOF
+    else
+        # Bara Q4OS implicită (copiată de la un cont proaspăt): închisă la culoare, doar iconițe, ceas digital.
+        # Fără ea, un cont creat din script primește bara goală din TDE (Q4OS o scrie doar la prima logare).
+        scrie "$C/kickerrc" <<'EOF'
+[$Version]
+update_info=kickerrc.upd:kde_3_1_sizeChanges,kickerrc.upd:kde_3_4_reverseLayout
+
+[Applet_1]
+ConfigFile[$e]=taskbar_panelapplet_rc
+DesktopFile[$e]=taskbarapplet.desktop
+FreeSpace2=0
+
+[Applet_3]
+ConfigFile[$e]=systemtray_panelappletrc
+DesktopFile[$e]=systemtrayapplet.desktop
+FreeSpace2=1
+
+[Applet_4]
+ConfigFile[$e]=launcher_panelapplet_modernui_rc
+DesktopFile[$e]=quicklauncher.desktop
+FreeSpace2=0
+
+[Applet_5]
+ConfigFile[$e]=clock_panelapplet_rc
+DesktopFile[$e]=clockapplet.desktop
+FreeSpace2=1
+
+[General]
+Alignment=1
+Applets2=KMenuButton_1,Applet_4,Applet_1,Applet_3,Applet_5
+BackgroundTheme=/opt/trinity/share/apps/kicker/pics/panel-gradient1-q4.png
+ColorizeBackground=true
+CustomSize=42
+ExpandSize=true
+IExist=true
+LegacyKMenu=false
+Locked=true
+OpenOnHover=true
+Size=4
+TintColor=43,49,53
+TintColorFromStyle=43,49,53
+TintValue=80
+Transparent=true
+UseBackgroundTheme=true
+UseResizeHandle=false
+panelIconWidth=48
+
+[KMenu]
+CustomIcon=kmenu
+Text=
+UseSearchBar=false
+UseSidePixmap=false
+
+[KMenuButton_1]
+FreeSpace2=0
+
+[buttons]
+EnableIconZoom=true
+EnableTileBackground=false
+
+[menus]
+Favorites=q4os-MyDocuments.desktop,q4os-controlpanel.desktop
+MenuEntryFormat=NameAndDescription
+EOF
+        scrie "$C/ktaskbarrc" <<'EOF'
+[$Version]
+update_info=kickerrc.upd:kde_3_5_taskbarEnums
+
+[Appearance]
+ActiveTaskTextColor=255,255,255
+HaloText=true
+IconSize=32
+InactiveTaskTextColor=195,195,195
+Q4ButtonFrameType=1
+TaskBackgroundColor=255,255,255
+UseCustomColors=true
+
+[General]
+CycleWheel=false
+DisplayIconsNText=DisplayIconsOnly
+MinimumButtonHeight=38
+MinimumButtonWidth=80
+SortByApp=false
+EOF
+        printf '[General]\nUseGlobalSettings=true\n' | scrie "$C/taskbar_panelapplet_rc"
+        scrie "$C/launcher_panelapplet_modernui_rc" <<'EOF'
+[General]
+Buttons=SPECIAL_BUTTON__SHOW_DESKTOP
+ConserveSpace=true
+DragEnabled=true
+IconDim=48
+EOF
+        scrie "$C/clock_panelapplet_rc" <<'EOF'
+[General]
+Type=Plain
+
+[Plain]
+Background_Color=invalid
+Font=Noto Sans UI,11,-1,5,75,0,0,0,0,0
+Foreground_Color=220,220,220
+Show_Date=false
+Use_Shadow=true
+EOF
+    fi
 
     # --- Tastatura -----------------------------------------------------------
     local lista="" i=0 l v
@@ -805,6 +986,22 @@ LISTA
                /usr/share/applications/firefox-esr.desktop $CHR_DESK; do
         if [ -e "$app" ]; then install -m 755 "$app" "$S/Desktop/$(basename "$app")"; else avert "Lipsește $app"; fi
     done
+
+    # Pe Desktop programele se numesc ca analogul din Windows (Firefox, Paint, Notepad).
+    # Se schimbă doar Name= din grupul [Desktop Entry] (și variantele traduse); acțiunile rămân neatinse.
+    denumeste() {   # $1 = lansator de pe Desktop, $2 = nume afișat
+        local d="$S/Desktop/$1"
+        [ -f "$d" ] || return 0
+        awk -v n="$2" '
+            /^\[/ { if (g && !gata) { print "Name=" n; gata = 1 } g = ($0 == "[Desktop Entry]") }
+            g && /^Name(\[[^]]*\])?=/ { next }
+            { print }
+            END { if (g && !gata) print "Name=" n }' "$d" > "$d.nou" && mv "$d.nou" "$d" && chmod 755 "$d"
+    }
+    denumeste firefox-esr.desktop Firefox
+    denumeste kolourpaint.desktop Paint
+    denumeste kwrite.desktop Notepad
+    denumeste chromium.desktop Chromium
 
     # --- Visual Studio Code: fără telemetrie, fără pagina de bun-venit, fără keyring --------
     local vsc

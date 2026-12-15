@@ -510,7 +510,7 @@ construieste_sablon() {
     EXCEL="$(gaseste_lansator ai.storyteller.gridcraft.desktop)"
     PPT="$(gaseste_lansator ai.storyteller.deckcraft.desktop)"
     THONNY="$(gaseste_lansator org.thonny.Thonny.desktop thonny.desktop)"
-    VSCODE="$(gaseste_lansator code.desktop)"
+    VSCODE="$(gaseste_lansator code.desktop com.microsoft.VSCode.desktop)"
     CANGUR="$(gaseste_lansator cangurul.desktop)"
     FURNICA="$(gaseste_lansator furnica.desktop)"
     PAINT="$(gaseste_lansator org.kde.kolourpaint.desktop kolourpaint.desktop)"
