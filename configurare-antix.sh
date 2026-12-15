@@ -123,8 +123,8 @@ instaleaza_pachete() {
 
     apt-get "${apt_opt[@]}" install --no-install-recommends \
         rsync unzip wget python3 earlyoom util-linux \
-        firefox-esr drawing vlc
-    ok "Firefox, Drawing (în loc de Paint), VLC, earlyoom"
+        firefox-esr drawing mousepad vlc
+    ok "Firefox, Drawing (în loc de Paint), Mousepad (în loc de Notepad), VLC, earlyoom"
 
 }
 
@@ -718,6 +718,7 @@ ai.storyteller.wordcraft|Documente (WordCraft)
 ai.storyteller.gridcraft|Tabele (GridCraft)
 ai.storyteller.deckcraft|Prezentări (DeckCraft)
 com.github.maoschanz.drawing|Desen
+org.xfce.mousepad|Notepad
 cangurul|Cangurul
 furnica|Furnica
 org.thonny.Thonny|Python (Thonny)

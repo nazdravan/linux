@@ -127,6 +127,8 @@ instaleaza_pachete() {
         zram-tools earlyoom \
         xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin xfce4-xkb-plugin \
         firefox
+    apt-get "${apt_opt[@]}" install --no-install-recommends xed \
+        || avert "Nu am putut instala Xed (Notepad)"
     ok "Pachete de bază"
 
     # KolourPaint (înlocuitor pentru Paint) fără pachetele recomandate KDE, ca să ocupe puțin.
@@ -512,6 +514,7 @@ construieste_sablon() {
     CANGUR="$(gaseste_lansator cangurul.desktop)"
     FURNICA="$(gaseste_lansator furnica.desktop)"
     PAINT="$(gaseste_lansator org.kde.kolourpaint.desktop kolourpaint.desktop)"
+    NOTEPAD="$(gaseste_lansator org.x.editor.desktop xed.desktop org.xfce.mousepad.desktop)"
 
     # --- Bara de jos ca în Windows 10 ---------------------------------------
     scrie "$X/xfce4-panel.xml" <<'EOF'
@@ -590,7 +593,7 @@ EOF
 
     # --- Meniul Start --------------------------------------------------------
     scrie "$S/.config/xfce4/panel/whiskermenu-1.rc" <<EOF
-favorites=$WORD,$EXCEL,$PPT,$PAINT,$CANGUR,$FURNICA,$THONNY,$VSCODE,$FIREFOX,${CHROMIUM_L:+$CHROMIUM_L,}$THUNAR
+favorites=$WORD,$EXCEL,$PPT,$PAINT,$NOTEPAD,$CANGUR,$FURNICA,$THONNY,$VSCODE,$FIREFOX,${CHROMIUM_L:+$CHROMIUM_L,}$THUNAR
 button-icon=start-here
 button-single-row=false
 show-button-title=false
@@ -694,7 +697,7 @@ EOF
 
     # --- Scurtături pe Desktop -----------------------------------------------
     local app
-    for app in "$WORD" "$EXCEL" "$PPT" "$PAINT" "$CANGUR" "$FURNICA" "$THONNY" "$VSCODE" "$FIREFOX" $CHROMIUM_L; do
+    for app in "$WORD" "$EXCEL" "$PPT" "$PAINT" "$NOTEPAD" "$CANGUR" "$FURNICA" "$THONNY" "$VSCODE" "$FIREFOX" $CHROMIUM_L; do
         copiaza_lansator "$app" "$S/Desktop/$app" || avert "Lipsește $app"
     done
 

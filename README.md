@@ -21,7 +21,7 @@ Mai jos e descrisă varianta Mint; diferențele sunt la [Varianta antiX](#varian
 | | |
 |---|---|
 | **Aspect Windows 10** | bara jos, meniu Start, ceas și dată în dreapta, „Arată desktopul" în colț, temă și iconițe Windows 10, fundal albastru, un singur spațiu de lucru |
-| **Programe** | [ArtCraft](https://getartcraft.com/apps) WordCraft / GridCraft / DeckCraft (în loc de Word / Excel / PowerPoint), PDFCraft (PDF), LibreOffice de rezervă, KolourPaint (în loc de Paint), Firefox și Chromium, VLC (filme, muzică); pentru algoritmi și programare **Cangurul**, **Furnica**, **Thonny** (Python) și **Visual Studio Code** |
+| **Programe** | [ArtCraft](https://getartcraft.com/apps) WordCraft / GridCraft / DeckCraft (în loc de Word / Excel / PowerPoint), PDFCraft (PDF), LibreOffice de rezervă, KolourPaint (în loc de Paint), un editor de text simplu (în loc de Notepad), Firefox și Chromium, VLC (filme, muzică); pentru algoritmi și programare **Cangurul**, **Furnica**, **Thonny** (Python) și **Visual Studio Code** |
 | **Ca în Office** | WordCraft, GridCraft și DeckCraft au panglică ca Office și lucrează direct cu **.docx, .xlsx, .pptx**; se descarcă de pe GitHub (ultima versiune, verificată cu SHA256) |
 | **2 GB RAM + HDD** | zram (memorie comprimată), earlyoom (închide o filă de browser în loc să blocheze calculatorul; nu închide niciodată programele de birou), BFQ pentru HDD, fără efecte grafice, Firefox cu uBlock Origin și mai puține procese |
 | **Limbă și tastatură** | sistemul rămâne în limba aleasă la instalare (engleză); se adaugă tastatura Română (standard) lângă US, care rămâne implicită; comutare cu **Alt+Shift** |
@@ -184,6 +184,7 @@ Diferențe față de Mint:
 | Desktop | XFCE cu temă Windows 10 | IceWM cu tema **Scoala-Win10** generată de script (bară închisă jos, ferestre albe cu butoane _ □ ✕, meniu Start întunecat) + desktop zzzfm |
 | Meniul Start | Whisker Menu | meniu simplu: Documente, Tabele, Prezentări, Desen, Internet, Fișiere, *Toate programele* |
 | Paint | KolourPaint | **Drawing** (KolourPaint nu se poate instala pe antiX: are nevoie de systemd) |
+| Notepad | Xed | Mousepad (pe Desktop: „Notepad") |
 | Browser | Firefox, Chromium | Firefox ESR, Chromium |
 | Resetarea contului | LightDM + serviciu systemd | ecranul de logare **slimski** (`sessionstart_cmd` / `sessionstop_cmd`), la intrarea și la ieșirea elevului |
 | zram, earlyoom | servicii systemd | pornite de slimski înainte de logare (`/usr/local/sbin/sala-servicii`), deci merg cu orice init: runit, sysvinit, dinit, s6 |
@@ -211,6 +212,7 @@ Diferențe față de Mint:
 | Desktop | XFCE | Trinity: bară jos închisă la culoare (fundal generat), buton Start, programe fixate, ceas cu dată, „Arată desktopul" în dreapta; ferestre albe (Plastik) cu _ □ ✕ în dreapta |
 | Meniul Start | Whisker Menu | Kickoff: căutare sus, la *Favorite* Documente, Tabele, Prezentări, Desen, Internet, Fișiere |
 | Paint | KolourPaint | KolourPaint (versiunea Trinity) |
+| Notepad | Xed | KWrite (versiunea Trinity) |
 | Browser | Firefox, Chromium | Firefox ESR, Chromium |
 | Asistentul Q4OS de la prima logare | — | dezactivat pentru elev |
 | Resetarea contului | LightDM | ecranul de logare **TDM**: `/etc/trinity/tdm/Xstartup` și `Xreset` + serviciul systemd de la pornire |

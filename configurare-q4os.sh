@@ -125,8 +125,8 @@ instaleaza_pachete() {
 
     apt-get "${apt_opt[@]}" install --no-install-recommends \
         rsync unzip wget python3 zram-tools earlyoom \
-        firefox-esr kolourpaint-trinity vlc
-    ok "Firefox, KolourPaint (în loc de Paint), VLC, zram, earlyoom"
+        firefox-esr kolourpaint-trinity kate-trinity vlc
+    ok "Firefox, KolourPaint (în loc de Paint), KWrite (în loc de Notepad), VLC, zram, earlyoom"
 
 }
 
@@ -561,7 +561,7 @@ Applets2=KMenuButton_1,ServiceButton_1,ServiceButton_2,ServiceButton_3,ServiceBu
 [menus]
 MenuEntryFormat=NameOnly
 FirstRun=true
-Favorites=ai.storyteller.wordcraft.desktop,ai.storyteller.gridcraft.desktop,ai.storyteller.deckcraft.desktop,tde-kolourpaint.desktop,cangurul.desktop,furnica.desktop,org.thonny.Thonny.desktop,code.desktop,firefox-esr.desktop,${CHR_FAV}tde-Home.desktop
+Favorites=ai.storyteller.wordcraft.desktop,ai.storyteller.gridcraft.desktop,ai.storyteller.deckcraft.desktop,tde-kolourpaint.desktop,tde-kwrite.desktop,cangurul.desktop,furnica.desktop,org.thonny.Thonny.desktop,code.desktop,firefox-esr.desktop,${CHR_FAV}tde-Home.desktop
 
 [KMenu]
 CustomIcon=$RESURSE/start.png
@@ -799,6 +799,7 @@ LISTA
     local app f
     for app in /usr/share/applications/ai.storyteller.wordcraft.desktop /usr/share/applications/ai.storyteller.gridcraft.desktop \
                /usr/share/applications/ai.storyteller.deckcraft.desktop /opt/trinity/share/applications/tde/kolourpaint.desktop \
+               /opt/trinity/share/applications/tde/kwrite.desktop \
                /usr/share/applications/cangurul.desktop /usr/share/applications/furnica.desktop \
                /usr/share/applications/org.thonny.Thonny.desktop /usr/share/applications/code.desktop \
                /usr/share/applications/firefox-esr.desktop $CHR_DESK; do
