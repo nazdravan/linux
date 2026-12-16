@@ -908,6 +908,9 @@ esac
 
 case "${1:-ajutor}" in
     auto)   # chemat la pornirea calculatorului și când elevul iese din sesiune
+        if [ -e "$DATE_DIR/profil-nou" ]; then   # scriptul de configurare a rulat cu elevul logat
+            reseteaza tot; rm -f "$DATE_DIR/profil-nou"; exit 0
+        fi
         [ -e "$PAUZA" ] && exit 0
         reseteaza ;;
     reseteaza|reset)
@@ -915,7 +918,7 @@ case "${1:-ajutor}" in
         reseteaza; echo "Contul $ELEV a fost resetat ($RESETARE)." ;;
     reseteaza-tot)
         if este_logat; then echo "Elevul este încă logat. Mai întâi ieși din sesiunea lui."; exit 1; fi
-        reseteaza tot; echo "Tot contul $ELEV a revenit la șablon." ;;
+        reseteaza tot; rm -f "$DATE_DIR/profil-nou"; echo "Tot contul $ELEV a revenit la șablon." ;;
     pauza)
         touch "$PAUZA"
         echo "Resetarea automată este OPRITĂ. Modificările din contul $ELEV se păstrează."
@@ -1033,6 +1036,7 @@ EOF
 
     # Prima resetare: contul primește profilul nou.
     if who | awk '{print $1}' | grep -x "$ELEV_USER" >/dev/null; then
+        touch "$DATE_DIR/profil-nou"   # cont-elev auto aplică tot șablonul la următoarea resetare
         avert "Elevul este logat acum; profilul nou se aplică după ce iese din sesiune / la repornire"
     else
         /usr/local/sbin/cont-elev reseteaza-tot >/dev/null
