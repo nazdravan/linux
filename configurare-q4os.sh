@@ -1006,6 +1006,32 @@ LISTA
             | scrie "$S/$cfg/autostart/calamares-desktop-icon.desktop"
     done
 
+    # Iconițele fără poziție salvată sunt așezate de kdesktop înainte ca bara de jos să-și
+    # rezerve locul, iar ultima ajunge sub marginea ecranului. „Sortează" (rearrangeIcons)
+    # le pune în coloane după spațiul real. Rulează doar cât timp Desktopul vine din acest
+    # șablon (semnul Desktop/.aranjeaza-iconitele, refăcut la fiecare resetare); un șablon
+    # salvat cu „cont-elev salveaza" nu mai are semnul, deci așezarea profesorului rămâne.
+    scrie /usr/local/bin/sala-aranjeaza-iconite <<'EOF'
+#!/bin/sh
+# Instalat de configurare-q4os.sh — așază iconițele de pe Desktop în coloane.
+semn="$HOME/Desktop/.aranjeaza-iconitele"
+[ -e "$semn" ] || exit 0
+PATH="/opt/trinity/bin:$PATH"
+i=0
+until dcop kicker >/dev/null 2>&1 && dcop kdesktop KDesktopIface >/dev/null 2>&1; do
+    i=$((i + 1)); [ "$i" -lt 60 ] || exit 0
+    sleep 1
+done
+sleep 3   # bara își rezervă locul, iar kdesktop află noua zonă liberă
+dcop kdesktop KDesktopIface rearrangeIcons >/dev/null 2>&1 && rm -f "$semn"
+EOF
+    chmod 755 /usr/local/bin/sala-aranjeaza-iconite
+    : > "$S/Desktop/.aranjeaza-iconitele"
+    for cfg in .config .configtde; do
+        printf '[Desktop Entry]\nType=Application\nName=Aranjează iconițele\nExec=/usr/local/bin/sala-aranjeaza-iconite\nNoDisplay=true\nX-TDE-autostart-phase=2\n' \
+            | scrie "$S/$cfg/autostart/sala-aranjeaza-iconite.desktop"
+    done
+
     # Trinity afișează și legăturile sale implicite (My Computer, Web Browser...);
     # o copie personală cu Hidden=true le ascunde.
     for f in /opt/trinity/share/apps/kdesktop/Desktop/*; do
@@ -1118,12 +1144,17 @@ reseteaza() {
     if [ "${1:-}" = "tot" ] || [ "$RESETARE" = "tot" ]; then
         rsync -a --delete "$SABLON"/ "$ACASA"/
     else
-        local d
-        for d in $RESETARE; do
+        local d lista="$RESETARE"
+        # Pozițiile iconițelor de pe Desktop nu stau în dosarul Desktop, ci aici:
+        case " $RESETARE " in *" Desktop "*) lista="$lista .trinity/share/apps/kdesktop/IconPositions" ;; esac
+        for d in $lista; do
             case "$d" in ""|/*|*..*) continue ;; esac
             if [ -d "$SABLON/$d" ]; then
                 install -d "$ACASA/$d"
                 rsync -a --delete "$SABLON/$d"/ "$ACASA/$d"/
+            elif [ -f "$SABLON/$d" ]; then
+                rm -rf "${ACASA:?}/$d"; install -d "$ACASA/$(dirname "$d")"
+                cp -a "$SABLON/$d" "$ACASA/$d"
             else
                 rm -rf "${ACASA:?}/$d"
             fi

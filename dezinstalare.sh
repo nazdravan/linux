@@ -70,7 +70,7 @@ sterge /etc/systemd/system/multi-user.target.wants/cont-elev-reset.service \
        /etc/systemd/system/cont-elev-reset.service \
        /usr/local/sbin/cont-elev /usr/local/sbin/cont-elev-la-iesire \
        /usr/local/sbin/cont-elev-sesiune /usr/local/sbin/sala-servicii \
-       /usr/local/bin/sala-la-pornire
+       /usr/local/bin/sala-la-pornire /usr/local/bin/sala-aranjeaza-iconite
 are_systemd && systemctl daemon-reload || true
 
 # -----------------------------------------------------------------------------

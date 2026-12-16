@@ -866,12 +866,17 @@ reseteaza() {
     if [ "${1:-}" = "tot" ] || [ "$RESETARE" = "tot" ]; then
         rsync -a --delete "$SABLON"/ "$ACASA"/
     else
-        local d
-        for d in $RESETARE; do
+        local d lista="$RESETARE"
+        # Pozițiile iconițelor de pe Desktop nu stau în dosarul Desktop, ci aici:
+        case " $RESETARE " in *" Desktop "*) lista="$lista .config/xfce4/desktop" ;; esac
+        for d in $lista; do
             case "$d" in ""|/*|*..*) continue ;; esac
             if [ -d "$SABLON/$d" ]; then
                 install -d "$ACASA/$d"
                 rsync -a --delete "$SABLON/$d"/ "$ACASA/$d"/
+            elif [ -f "$SABLON/$d" ]; then
+                rm -rf "${ACASA:?}/$d"; install -d "$ACASA/$(dirname "$d")"
+                cp -a "$SABLON/$d" "$ACASA/$d"
             else
                 rm -rf "${ACASA:?}/$d"
             fi

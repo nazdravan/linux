@@ -13,10 +13,16 @@
    1. creează șablonul Desktopului în C:\Sala\Sablon\Desktop. Dacă nu există încă, îl
       umple cu ce se află ACUM pe Desktopul utilizatorului (deci aranjează Desktopul
       așa cum vrei să rămână ÎNAINTE de a rula scriptul);
+      Tot atunci păstrează și pozițiile iconițelor, din registrul utilizatorului
+      (C:\Sala\Sablon\pozitii-desktop.xml). Windows le scrie în registru abia la
+      deconectare, deci: aranjează iconițele, deconectează-te, autentifică-te din nou,
+      apoi rulează scriptul. Ca să le schimbi mai târziu: -SalveazaPozitii;
    2. copiază imaginea de fundal în C:\Sala\fundal.jpg;
    3. creează sarcina programată „Sala - resetare Desktop" (rulează ca SYSTEM la pornirea
       calculatorului și la autentificarea utilizatorului). Ea:
         - refă Desktopul din șablon (robocopy /MIR: ce s-a adăugat dispare, ce s-a șters revine);
+        - pune înapoi pozițiile iconițelor din șablon (sigur la pornirea calculatorului;
+          la o reautentificare fără repornire, Windows le poate citi înainte de resetare);
         - rescrie în registrul utilizatorului politicile „Desktop Wallpaper" (Wallpaper,
           WallpaperStyle) și „Prevent changing desktop background" (NoChangingWallPaper);
    4. rulează o dată resetarea.
@@ -29,6 +35,8 @@
   Rulare, cu scriptul și img\fundal.jpg pe stick:
      powershell -ExecutionPolicy Bypass -File .\configurare-windows.ps1
   Alt fundal:   ... -Fundal D:\poze\fundal.jpg
+  Noile poziții ale iconițelor (după aranjare, deconectare și reautentificare):
+                ... -SalveazaPozitii
   Altă țintă:   ... -Utilizator SALA\elev
   Anulare (păstrează C:\Sala și Desktopul):   ... -Dezinstaleaza
 
@@ -38,6 +46,7 @@
 param(
     [string]$Utilizator = [Security.Principal.WindowsIdentity]::GetCurrent().Name,
     [string]$Fundal = (Join-Path $PSScriptRoot 'img\fundal.jpg'),
+    [switch]$SalveazaPozitii,
     [switch]$Dezinstaleaza
 )
 
@@ -45,6 +54,8 @@ $ErrorActionPreference = 'Stop'
 
 $Radacina    = 'C:\Sala'
 $Sablon      = "$Radacina\Sablon\Desktop"
+$Pozitii     = "$Radacina\Sablon\pozitii-desktop.xml"
+$CheiePoz    = 'Software\Microsoft\Windows\Shell\Bags\1\Desktop'   # pozițiile iconițelor
 $FundalTinta = "$Radacina\fundal.jpg"
 $ScriptRun   = "$Radacina\reseteaza-desktop.ps1"
 $NumeSarcina = 'Sala - resetare Desktop'
@@ -55,11 +66,11 @@ function Scrie($text) { Write-Host "==> $text" }
 try {
     $sid = ([Security.Principal.NTAccount]$Utilizator).Translate([Security.Principal.SecurityIdentifier]).Value
 } catch {
-    throw "Nu găsesc utilizatorul „$Utilizator"."
+    throw "Nu găsesc utilizatorul '$Utilizator'."
 }
 $prof = Get-CimInstance Win32_UserProfile | Where-Object { $_.SID -eq $sid }
 if (-not $prof) {
-    throw "Utilizatorul „$Utilizator" nu are încă profil: autentifică-te o dată cu el și rulează din nou."
+    throw "Utilizatorul '$Utilizator' nu are încă profil: autentifică-te o dată cu el și rulează din nou."
 }
 $DesktopElev = Join-Path $prof.LocalPath 'Desktop'
 
@@ -97,6 +108,38 @@ if ($sablonNou -and (Test-Path $DesktopElev)) {
     robocopy $DesktopElev $Sablon /E /XJ /XF desktop.ini /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
 }
 
+# Pozițiile iconițelor: valorile cheii Bags\1\Desktop (IconLayouts, FFlags...) din registrul
+# utilizatorului, așa cum le-a scris Explorer la ultima deconectare.
+if ($sablonNou -or $SalveazaPozitii) {
+    $hiv = "Registry::HKEY_USERS\$sid"
+    $incarcat = Test-Path $hiv
+    if (-not $incarcat) {
+        reg load 'HKU\SalaElev' "$($prof.LocalPath)\NTUSER.DAT" | Out-Null
+        $hiv = 'Registry::HKEY_USERS\SalaElev'
+    }
+    try {
+        $cheie = Get-Item "$hiv\$CheiePoz" -ErrorAction SilentlyContinue
+        if ($cheie -and ($cheie.GetValueNames() -contains 'IconLayouts')) {
+            $cheie.GetValueNames() | ForEach-Object {
+                [pscustomobject]@{
+                    Nume    = $_
+                    Tip     = $cheie.GetValueKind($_).ToString()
+                    Valoare = $cheie.GetValue($_, $null, 'DoNotExpandEnvironmentNames')
+                }
+            } | Export-Clixml -Path $Pozitii
+            $cheie.Close()
+            Scrie "Pozițiile iconițelor salvate în $Pozitii"
+        } else {
+            Write-Warning "Windows nu a salvat încă pozițiile iconițelor. Deconectează-te, autentifică-te din nou și rulează scriptul cu -SalveazaPozitii."
+        }
+    } finally {
+        if (-not $incarcat) {
+            [gc]::Collect(); [gc]::WaitForPendingFinalizers()
+            reg unload 'HKU\SalaElev' | Out-Null
+        }
+    }
+}
+
 # --- 2. Fundalul -------------------------------------------------------------------
 if (Test-Path $Fundal) {
     Copy-Item $Fundal $FundalTinta -Force
@@ -111,6 +154,8 @@ $continut = @'
 $Sid         = '__SID__'
 $Sablon      = '__SABLON__'
 $FundalTinta = '__FUNDAL__'
+$Pozitii     = '__POZITII__'
+$CheiePoz    = '__CHEIEPOZ__'
 
 $prof = Get-CimInstance Win32_UserProfile | Where-Object { $_.SID -eq $Sid }
 if (-not $prof) { exit 0 }
@@ -129,14 +174,29 @@ function Scrie-Politici($hiv) {
     New-ItemProperty -Path $ad  -Name NoChangingWallPaper -Value 1       -PropertyType DWord  -Force | Out-Null
 }
 
-if (Test-Path $FundalTinta) {
+# 3) Pozițiile iconițelor din șablon (cheia Bags\1\Desktop, rescrisă de la zero)
+function Scrie-Pozitii($hiv) {
+    $cheie = "$hiv\$CheiePoz"
+    if (Test-Path $cheie) { Remove-Item $cheie -Recurse -Force }
+    New-Item -Path $cheie -Force | Out-Null
+    foreach ($v in (Import-Clixml -Path $Pozitii)) {
+        New-ItemProperty -Path $cheie -Name $v.Nume -Value $v.Valoare -PropertyType $v.Tip -Force | Out-Null
+    }
+}
+
+function Scrie-Registru($hiv) {
+    if (Test-Path $FundalTinta) { Scrie-Politici $hiv }
+    if (Test-Path $Pozitii)     { Scrie-Pozitii  $hiv }
+}
+
+if ((Test-Path $FundalTinta) -or (Test-Path $Pozitii)) {
     $hiv = "Registry::HKEY_USERS\$Sid"
     if (Test-Path $hiv) {                       # utilizatorul e autentificat
-        Scrie-Politici $hiv
+        Scrie-Registru $hiv
     } else {                                    # încărcăm NTUSER.DAT
         reg load 'HKU\SalaElev' (Join-Path $prof.LocalPath 'NTUSER.DAT') | Out-Null
         if ($LASTEXITCODE -eq 0) {
-            try { Scrie-Politici 'Registry::HKEY_USERS\SalaElev' }
+            try { Scrie-Registru 'Registry::HKEY_USERS\SalaElev' }
             finally {
                 [gc]::Collect(); [gc]::WaitForPendingFinalizers()
                 reg unload 'HKU\SalaElev' | Out-Null
@@ -145,11 +205,11 @@ if (Test-Path $FundalTinta) {
     }
 }
 '@
-$continut = $continut.Replace('__SID__', $sid).Replace('__SABLON__', $Sablon).Replace('__FUNDAL__', $FundalTinta)
+$continut = $continut.Replace('__SID__', $sid).Replace('__SABLON__', $Sablon).Replace('__FUNDAL__', $FundalTinta).Replace('__POZITII__', $Pozitii).Replace('__CHEIEPOZ__', $CheiePoz)
 Set-Content -Path $ScriptRun -Value $continut -Encoding UTF8
 
 # --- 4. Sarcina programată ---------------------------------------------------------------
-Scrie "Creez sarcina „$NumeSarcina""
+Scrie "Creez sarcina '$NumeSarcina'"
 $actiune = New-ScheduledTaskAction -Execute 'powershell.exe' `
     -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$ScriptRun`""
 $declansatoare = @(
@@ -169,5 +229,6 @@ Scrie "Gata."
 Write-Host ""
 Write-Host "  Utilizator: $Utilizator"
 Write-Host "  Șablonul Desktopului: $Sablon  (pune aici ce trebuie să rămână pe Desktop)"
+Write-Host "  Pozițiile iconițelor: $(if (Test-Path $Pozitii) { $Pozitii } else { 'nesalvate (vezi -SalveazaPozitii)' })"
 Write-Host "  Resetarea se face la pornire și la autentificare."
 Write-Host "  Fundalul e blocat prin politică; dacă schimbi imaginea, rulează din nou scriptul."
