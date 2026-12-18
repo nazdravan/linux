@@ -560,15 +560,13 @@ EOF
     seteaza_ini "$C/kxkbrc" Layout EnableXkbOptions true
     seteaza_ini "$C/kxkbrc" Layout ResetOldOptions true
 
-    # --- Desktop: fundalul și fără ecran de blocare (restul ca în tema Q4OS).
+    # --- Desktop: fundalul și fără protector de ecran care blochează singur (restul ca în tema Q4OS).
     # kdesktoprc e în RESETARE, deci fundalul revine la fiecare resetare.
     seteaza_ini "$C/kdesktoprc" Desktop0 Wallpaper "$FUNDAL"
     seteaza_ini "$C/kdesktoprc" Desktop0 WallpaperMode ScaleAndCrop
     seteaza_ini "$C/kdesktoprc" General CopyDesktopLinks false
     seteaza_ini "$C/kdesktoprc" ScreenSaver Enabled false
     seteaza_ini "$C/kdesktoprc" ScreenSaver Lock false
-    # Fără „Blochează sesiunea" (meniu, Ctrl+Alt+L) în contul elev.
-    printf '\n[KDE Action Restrictions][$i]\nlock_screen=false\n' >> "$C/kdeglobals"
 
     # --- Dosarele din Home ---------------------------------------------------
     local cfg d
