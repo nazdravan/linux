@@ -91,7 +91,7 @@ sudo ELEV_PAROLA=1234 AUTOLOGIN=0 TASTATURI=us,ro,ru VARIANTE=,std, bash configu
 | `THONNY` / `VSCODE` | `1` / `1` | Thonny și Visual Studio Code (`0` = nu se instalează) |
 | `CHROMIUM` | `1` | și Chromium, al doilea browser, cu uBlock Origin Lite (`0` = nu se instalează) |
 | `LIBREOFFICE` | `1` | instalează și LibreOffice, de rezervă (în meniu, la toate programele) |
-| `RESETARE` | `Desktop .local/share/Trash` | ce se reface la resetare: Desktopul și Coșul de gunoi; se pot adăuga și alte dosare, de ex. `"Desktop .local/share/Trash Downloads Documents"`; `tot` = tot contul, ca la un cont nou |
+| `RESETARE` | `Desktop .local/share/Trash` | ce se reface la resetare: Desktopul și Coșul de gunoi; se pot adăuga și alte dosare, de ex. `"Desktop .local/share/Trash Downloads Documents"`; `tot` = tot contul, ca la un cont nou. Pe Q4OS implicit se reface și fundalul: `… .trinity/share/config/kdesktoprc .trinity/share/apps/kdesktop` |
 | `TEMA_WIN10` | `1` | descarcă tema Windows 10 (altfel rămâne tema Mint, albastră) |
 | `ACTUALIZARE` | `1` | instalează și actualizările sistemului |
 | `FUNDAL_IMAGINE` | gol | imaginea de fundal: o cale sau un URL (JPEG/PNG); gol = `img/fundal.jpg` de lângă script sau de pe GitHub; `generat` = fundal albastru |
@@ -211,17 +211,20 @@ Diferențe față de Mint:
 
 | | Mint | Q4OS |
 |---|---|---|
-| Desktop | XFCE | Trinity: bară jos închisă la culoare (fundal generat), buton Start, programe fixate, ceas cu dată, „Arată desktopul" în dreapta; ferestre albe (Plastik) cu _ □ ✕ în dreapta |
-| Meniul Start | Whisker Menu | Kickoff: căutare sus, la *Favorite* Documente, Tabele, Prezentări, Desen, Internet, Fișiere |
+| Desktop | XFCE | Trinity, cu aspectul Q4OS neschimbat (tema implicită, ca la administrator: bara, meniul Start Bourbon, iconițele Waterleaf); scriptul pune doar fundalul și iconițele programelor pe Desktop, câte 6 pe coloană (`ICONITE_PE_COLOANA`) |
+| Meniul Start | Whisker Menu | meniul Q4OS (Bourbon), neschimbat |
 | Paint | KolourPaint | KolourPaint (versiunea Trinity) |
 | Notepad | Xed | KWrite (versiunea Trinity) |
 | Browser | Firefox, Chromium | Firefox ESR, Chromium |
 | Asistentul Q4OS de la prima logare | — | dezactivat pentru elev |
 | Resetarea contului | LightDM | ecranul de logare **TDM**: `/etc/trinity/tdm/Xstartup` și `Xreset` + serviciul systemd de la pornire |
 
-Configurarea elevului (`~/.trinity/share/config/`) e scrisă de script: `kickerrc` (bara),
-`ktaskbarrc`, `kdeglobals` (culori, iconițe), `twinrc` (ferestre), `kdesktoprc`
-(fundal), `kxkbrc` (tastatură). Q4OS mută `XDG_CONFIG_HOME` în `~/.configtde`, de aceea
-setările GTK sunt puse și acolo.
+Profilul elevului pornește de la cel pe care Q4OS îl dă oricărui cont nou
+(`/usr/share/apps/q4os_system/share/q4os_home*.tar.gz`) plus tema implicită din
+`/etc/q4os/q4base.conf` (de ex. `lsw_debonaire.tar.gz`), adică arată ca al administratorului.
+Scriptul mai scrie doar fundalul și pozițiile iconițelor (`kdesktoprc`,
+`kdesktop/IconPositions`), Konsole în loc de Konqueror în bara de jos, tastatura (`kxkbrc`), Dolphin și Firefox ca programe implicite și
+setările programelor (VS Code, LibreOffice). Tema și iconițele Windows 10 puse de versiunile
+vechi ale scriptului sunt șterse.
 
 Fișierele originale ale TDM sunt păstrate ca `/etc/trinity/tdm/*.inainte-de-sala`.

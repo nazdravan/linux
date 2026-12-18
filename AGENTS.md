@@ -20,13 +20,17 @@ resetează. Utilizatorul (profesor de informatică) scrie în română — răsp
   zram/earlyoom sunt legate de `sessionstart_cmd`/`sessionstop_cmd` din `/etc/slimski.local.conf`,
   ca să meargă cu orice init (runit implicit, sysvinit, dinit, s6). KolourPaint nu se instalează
   pe antiX (KF6 → polkit → libsystemd0), de aceea Paint = Drawing.
-- `configurare-q4os.sh` — Q4OS 6.x Trinity (TDE) x64, systemd. Profilul TDE al elevului e scris
-  din script (`kickerrc`, `ktaskbarrc`, `kdeglobals`, `twinrc`, `kdesktoprc`, `kxkbrc`); cheile se
-  găsesc în `/opt/trinity/share/config.kcfg/*.kcfg`. Capcane: Q4OS pune `XDG_CONFIG_HOME=~/.configtde`;
-  asistentul de prima logare se oprește cu `~/.local/share/q4os/.frstlogq4.stp` + `q4osrc first_login=false`;
+- `configurare-q4os.sh` — Q4OS 6.x Trinity (TDE) x64, systemd. Aspectul NU se schimbă (decizie):
+  profilul elevului = ce dă Q4OS unui cont nou (`q4os_home*.tar.gz` din `/usr/share/apps/q4os_system/share`,
+  ca `populate_homedir.sh`) + tema `default_theme` din `/etc/q4os/q4base.conf` (`lsw_<temă>.tar.gz` din
+  kthememanager/themes), deci identic cu adminul (meniul Bourbon, Waterleaf). Scriptul pune doar fundalul,
+  iconițele de pe Desktop (cu `IconPositions`, grilă 92x114, câte `ICONITE_PE_COLOANA`), tastatura și setările
+  programelor; cheile se schimbă cu `seteaza_ini`. Capcane: Q4OS pune `XDG_CONFIG_HOME=~/.configtde`;
+  asistentul de prima logare se oprește cu `~/.local/share/q4os/.frstlogq4.stp` + `q4osrc first_login=false`,
+  iar `.extrdq4.stp` oprește `populate_homedir.service` (ar suprascrie profilul);
   legăturile implicite de pe Desktop vin din `/opt/trinity/share/apps/kdesktop/Desktop` și se ascund cu
-  copii `Hidden=true` în `~/.trinity/share/apps/kdesktop/Desktop`; bara de activități citește
-  `ktaskbarrc` (global) și vrea `UseCustomColors=true`. Resetarea: hook-uri în TDM `Xstartup`/`Xreset`.
+  copii `Hidden=true` în `~/.trinity/share/apps/kdesktop/Desktop`. Test: VM-ul `~/VMs/q4os-sala`
+  (SSH root pe portul 2222). Resetarea: hook-uri în TDM `Xstartup`/`Xreset`.
 - `instalare.sh` — instalare dintr-o comandă (`sudo bash -c "$(curl -fsSL …/instalare.sh)"`): recunoaște
   Mint/antiX/Q4OS după `/etc/linuxmint/info`, `/etc/antix-version`, `/etc/q4os_version` și rulează scriptul
   potrivit descărcat din `raw.githubusercontent.com/nazdravan/linux/main` (`SURSA=` îl schimbă, `VARIANTA=` forțează).

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  configurare-q4os.sh — pregătește un calculator slab (2 GB RAM, HDD) din sala
-#  de informatică pe Q4OS 6.x Trinity (64 biți): aspect apropiat de Windows 10,
-#  optimizat pentru memorie puțină, cu tastatură română, cu un cont „elev" care
-#  revine la starea inițială la fiecare intrare / ieșire / repornire.
+#  de informatică pe Q4OS 6.x Trinity (64 biți): programele pentru elevi, optimizat
+#  pentru memorie puțină, cu tastatură română, cu un cont „elev" care arată ca un
+#  cont Q4OS obișnuit (tema implicită) și care își refac Desktopul (iconițele și
+#  fundalul) la fiecare intrare / ieșire / repornire.
 #
 #  Folosire (ca administrator, cu internet):
 #      sudo bash configurare-q4os.sh
@@ -17,7 +18,7 @@ ELEV_USER="${ELEV_USER:-elev}"
 ELEV_NUME="${ELEV_NUME:-Elev}"
 ELEV_PAROLA="${ELEV_PAROLA:-elev}"
 AUTOLOGIN="${AUTOLOGIN:-1}"                # 1 = la pornire intră direct în contul elev
-RESETARE="${RESETARE:-Desktop .local/share/Trash}"   # se refac la resetare: Desktopul și Coșul ("tot" = tot contul)
+RESETARE="${RESETARE:-Desktop .local/share/Trash .trinity/share/config/kdesktoprc .trinity/share/apps/kdesktop}"   # se refac la resetare: Desktopul (iconițele și fundalul) și Coșul ("tot" = tot contul)
 TASTATURI="${TASTATURI:-us,ro}"
 VARIANTE="${VARIANTE:-,std}"
 COMUTARE_TASTATURA="${COMUTARE_TASTATURA:-grp:alt_shift_toggle}"
@@ -27,8 +28,7 @@ VSCODE="${VSCODE:-1}"                    # 1 = Visual Studio Code
 CHROMIUM="${CHROMIUM:-1}"                # 1 = și Chromium (al doilea browser)
 EXECUTANTI="${EXECUTANTI:-cangurul furnica}"   # executanți pentru algoritmi (github.com/nazdravan)
 LIBREOFFICE="${LIBREOFFICE:-1}"          # 1 = și LibreOffice, de rezervă (în meniul cu toate programele)
-BARA_PERSONALIZATA="${BARA_PERSONALIZATA:-0}"   # 1 = bara de jos ca în Windows 10 (implicit: bara Q4OS)
-TEMA_WIN10="${TEMA_WIN10:-1}"              # 1 = descarcă tema GTK și iconițele Windows 10
+ICONITE_PE_COLOANA="${ICONITE_PE_COLOANA:-6}"   # câte iconițe într-o coloană pe Desktop (6 încap și pe 1024x768)
 ACTUALIZARE="${ACTUALIZARE:-1}"            # 1 = instalează și actualizările sistemului
 FUNDAL_IMAGINE="${FUNDAL_IMAGINE:-}"    # imaginea de fundal (cale sau URL); gol = img/fundal.jpg din proiect, "generat" = albastru
 SURSA="${SURSA:-https://raw.githubusercontent.com/nazdravan/linux/main}"   # de aici se descarcă img/fundal.jpg
@@ -382,57 +382,20 @@ seteaza_tastatura() {
 }
 
 # =============================================================================
-descarca_tema() {   # $1 = URL arhivă, $2 = director destinație
-    local url="$1" dest="$2" tmp src
-    tmp="$(mktemp -d)"
-    if ! wget -q -O "$tmp/arhiva.zip" "$url" || ! unzip -q "$tmp/arhiva.zip" -d "$tmp/x"; then
-        rm -rf "$tmp"; return 1
-    fi
-    src="$(find "$tmp/x" -mindepth 1 -maxdepth 1 -type d | head -n1)"
-    if [ -z "$src" ] || [ ! -f "$src/index.theme" ]; then rm -rf "$tmp"; return 1; fi
-    rm -rf "$dest"; mv "$src" "$dest"; chmod -R a+rX "$dest"; rm -rf "$tmp"
-}
-
-instaleaza_teme() {
-    pas "Aspectul Windows 10"
-    TEMA_GTK="Adwaita"; TEMA_ICONITE="crystalsvg"
-    if [ "$TEMA_WIN10" = "1" ]; then
-        if descarca_tema https://github.com/B00merang-Project/Windows-10/archive/refs/heads/master.zip \
-                         /usr/share/themes/Windows-10; then
-            TEMA_GTK="Windows-10"; ok "Tema GTK Windows 10 (Firefox)"
-        else
-            avert "Nu am putut descărca tema GTK Windows 10"; PASI_ESUATI+=("tema GTK")
-        fi
-        if descarca_tema https://github.com/B00merang-Artwork/Windows-10/archive/refs/heads/master.zip \
-                         /usr/share/icons/Windows-10; then
-            # Iconițele care lipsesc (multe nume specifice Trinity) se iau din crystalsvg.
-            sed -i '/^Inherits=/d' /usr/share/icons/Windows-10/index.theme
-            sed -i '/^\[Icon Theme\]/a Inherits=crystalsvg,hicolor' /usr/share/icons/Windows-10/index.theme
-            ln -sfn /usr/share/icons/Windows-10 /opt/trinity/share/icons/Windows-10
-            TEMA_ICONITE="Windows-10"; ok "Iconițe Windows 10"
-        else
-            avert "Nu am putut descărca iconițele Windows 10"; PASI_ESUATI+=("iconițe")
-        fi
-    fi
-
-    # Imagini generate aici: fundal albastru (de rezervă), fundalul închis al barei de jos
-    # și butonul Start (grilă de 3x3 pătrățele albe).
+# Aspectul rămâne cel din Q4OS (tema implicită, ca la administrator); aici doar fundalul.
+pregateste_fundal() {
+    pas "Fundalul"
+    # Tema și iconițele Windows 10 puse de versiunile vechi ale scriptului nu mai sunt folosite.
+    # La fel „sala-aranjeaza-iconite" (versiune anterioară): pozițiile iconițelor vin acum din șablon (IconPositions).
+    rm -rf /usr/share/themes/Windows-10 /usr/share/icons/Windows-10 /opt/trinity/share/icons/Windows-10 \
+           "$RESURSE/bara.png" "$RESURSE/start.png" /usr/local/bin/sala-aranjeaza-iconite
     install -d "$RESURSE"
-    python3 - "$RESURSE" <<'PY'
+    # Fundalul: img/fundal.jpg din proiect (vezi ia_fundal); altfel unul albastru generat aici.
+    if ia_fundal "$FUNDAL"; then return 0; fi
+    [ "$FUNDAL_IMAGINE" = generat ] || avert "Nu am găsit imaginea de fundal; rămâne fundalul albastru generat"
+    FUNDAL="$RESURSE/fundal.png"
+    python3 - "$FUNDAL" <<'PY'
 import struct, sys, zlib
-D = sys.argv[1]
-def png(path, w, h, pixel):
-    raw = bytearray()
-    for y in range(h):
-        raw.append(0)
-        for x in range(w):
-            raw += bytes(pixel(x, y))
-    def bucata(tip, date):
-        return struct.pack(">I", len(date)) + tip + date + struct.pack(">I", zlib.crc32(tip + date) & 0xFFFFFFFF)
-    with open(path, "wb") as f:
-        f.write(b"\x89PNG\r\n\x1a\n" + bucata(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
-                + bucata(b"IDAT", zlib.compress(bytes(raw), 9)) + bucata(b"IEND", b""))
-
 sus, jos = (4, 20, 48), (0, 110, 200)
 W, H = 1920, 1080
 cache = {}
@@ -440,26 +403,67 @@ def fundal(x, y):
     t = max(0.0, min(1.0, 0.55 * ((x // 8 * 8) / (W - 1)) + 0.45 * (1 - y / (H - 1)))) ** 1.6
     k = round(t * 255)
     if k not in cache:
-        cache[k] = tuple(int(sus[i] + (jos[i] - sus[i]) * k / 255) for i in range(3)) + (255,)
+        cache[k] = bytes(int(sus[i] + (jos[i] - sus[i]) * k / 255) for i in range(3)) + b"\xff"
     return cache[k]
-png(f"{D}/fundal.png", W, H, fundal)
-png(f"{D}/bara.png", 64, 64, lambda x, y: (32, 32, 32, 255))
-def start(x, y):
-    for gx in range(3):
-        for gy in range(3):
-            bx, by = 4 + gx * 9, 4 + gy * 9
-            if bx <= x < bx + 6 and by <= y < by + 6:
-                return (255, 255, 255, 255)
-    return (0, 0, 0, 0)
-png(f"{D}/start.png", 32, 32, start)
+raw = bytearray()
+for y in range(H):
+    raw.append(0)
+    for x in range(W):
+        raw += fundal(x, y)
+def bucata(tip, date):
+    return struct.pack(">I", len(date)) + tip + date + struct.pack(">I", zlib.crc32(tip + date) & 0xFFFFFFFF)
+with open(sys.argv[1], "wb") as f:
+    f.write(b"\x89PNG\r\n\x1a\n" + bucata(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 6, 0, 0, 0))
+            + bucata(b"IDAT", zlib.compress(bytes(raw), 9)) + bucata(b"IEND", b""))
 PY
-    chmod -R a+rX "$RESURSE"
-    ok "Bara de jos, butonul Start"
-    # Fundalul: img/fundal.jpg din proiect (vezi ia_fundal); altfel cel albastru generat mai sus.
-    if ! ia_fundal "$FUNDAL"; then
-        [ "$FUNDAL_IMAGINE" = generat ] || avert "Nu am găsit imaginea de fundal; rămâne fundalul albastru generat"
-        FUNDAL="$RESURSE/fundal.png"
+    chmod 644 "$FUNDAL"
+}
+
+# Scrie cheie=valoare într-un fișier de configurare INI/TDE (îl creează dacă lipsește).
+seteaza_ini() {   # $1 = fișier, $2 = secțiune, $3 = cheie, $4 = valoare
+    install -d "$(dirname "$1")"; touch "$1"
+    python3 - "$@" <<'PY'
+import sys, re
+path, sect, key, val = sys.argv[1:]
+lines = open(path).read().split("\n")
+start = next((i for i, l in enumerate(lines) if l.strip() == f"[{sect}]"), None)
+if start is None:
+    lines += ["", f"[{sect}]", f"{key}={val}"]
+else:
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("[")), len(lines))
+    for i in range(start + 1, end):
+        if re.match(rf"#?\s*{re.escape(key)}\s*=", lines[i]):
+            lines[i] = f"{key}={val}"
+            break
+    else:
+        lines.insert(start + 1, f"{key}={val}")
+open(path, "w").write("\n".join(lines))
+PY
+}
+
+# Profilul pe care Q4OS îl dă oricărui cont nou (populate_homedir.service: q4os_home*.tar.gz)
+# plus tema implicită (default_theme din /etc/q4os/q4base.conf, de ex. Debonaire: meniul
+# Bourbon, iconițele Waterleaf), adică exact ce are administratorul după prima logare.
+profil_q4os() {   # $1 = directorul profilului
+    local d="$1" share=/usr/share/apps/q4os_system/share distr tema arh
+    distr="$(dash /usr/share/apps/q4os_system/bin/print_qaptdistr.sh 2>/dev/null || true)"
+    for arh in "$share/q4os_home.tar.gz" "$share/q4os_home_$distr.tar.gz" "$share/q4os_home_custom1.tar.gz"; do
+        if [ -f "$arh" ]; then tar -C "$d" -xhzf "$arh"; fi
+    done
+    rm -rf "$d/.config_plasma.template"
+    tema="$(sed -n 's/^default_theme=//p' /etc/q4os/q4base.conf 2>/dev/null | head -n1 | tr -d '\r')"
+    arh="/opt/trinity/share/apps/kthememanager/themes/lsw_${tema,,}.tar.gz"
+    if [ -n "$tema" ] && [ -f "$arh" ]; then
+        tar -C "$d" -xhzf "$arh"; ok "Profil Q4OS implicit, tema $tema"
+    elif [ -f "$share/q4os_home.tar.gz" ]; then
+        ok "Profil Q4OS implicit"
+    else
+        avert "Nu găsesc profilul implicit Q4OS ($share); contul elev pornește cu setările de bază TDE"
+        PASI_ESUATI+=("profilul implicit Q4OS")
     fi
+    # Q4OS l-a pus deja: populate_homedir.service nu mai rulează la logare (ar suprascrie profilul).
+    printf '[install]\ndesc=do_not_delete_this_file\ntimestamp_completed=configurare-q4os\n' \
+        | scrie "$d/.local/share/q4os/.extrdq4.stp"
 }
 
 # =============================================================================
@@ -469,23 +473,21 @@ construieste_sablon() {
     rm -rf "$S"; install -d -m 700 "$DATE_DIR"; install -d "$S"
     cp -a /etc/skel/. "$S"/
     local C="$S/.trinity/share/config"
-    # Chromium în meniul Start și pe Desktop doar dacă e instalat.
-    local CHR_FAV="" CHR_DESK=""
-    if [ -f /usr/share/applications/chromium.desktop ]; then
-        CHR_FAV="chromium.desktop,"; CHR_DESK=/usr/share/applications/chromium.desktop
-    fi
 
-    # --- Fără asistentul Q4OS de la prima logare -----------------------------
+    # --- Aspectul: exact profilul Q4OS al unui cont nou, cu tema implicită (ca administratorul).
+    # Scriptul nu schimbă tema, culorile, fonturile, ferestrele, bara sau meniul Start.
+    profil_q4os "$S"
+
+    # --- Fără asistentul Q4OS de la prima logare (are ferestre de configurare, nu e pentru elevi)
     scrie "$S/.local/share/q4os/.frstlogq4.stp" <<'EOF'
 [install]
 desc=do_not_delete_this_file
 timestamp=configurare-q4os
 EOF
     printf '[General]\nfirst_login=false\n' | scrie "$C/q4osrc"
-    printf '[General]\nFirstLogin=false\n' | scrie "$C/kpersonalizerrc"
-    printf '[KSplash]\nTheme=None\n' | scrie "$C/ksplashrc"
-    printf '[Main]\nAutostart=false\nDisabled=true\n' | scrie "$C/khotkeysrc"
-    printf '[General]\nloginMode=default\nconfirmLogout=true\n' | scrie "$C/ksmserverrc"
+    seteaza_ini "$C/kpersonalizerrc" General FirstLogin false
+    # (populate_homedir face asta la un cont nou: fără aplicația pentru dispozitive în bară)
+    seteaza_ini "$C/tdehwdevicetrayrc" General Autostart false
 
     # --- Programe implicite: Dolphin (foldere) și Firefox (web) în loc de Konqueror ---
     scrie "$C/profilerc" <<'EOF'
@@ -516,9 +518,13 @@ GenericServiceType=Application
 Preference=1
 ServiceType=application/xhtml+xml
 EOF
+    seteaza_ini "$C/kdeglobals" General BrowserApplication firefox-esr.desktop
 
-    # --- Dolphin: panoul din stânga cu Home și toate folderele din Home; fără al doilea panou ---
-    local ds="$S/.trinity/share/apps/d3lphin" f nume icon
+    # --- Bara de jos: lângă „Arată desktopul" e Konsole în loc de Konqueror (restul ca în Q4OS)
+    seteaza_ini "$C/launcher_panelapplet_modernui_rc" General Buttons "SPECIAL_BUTTON__SHOW_DESKTOP,tde-konsole.desktop"
+
+    # --- Dolphin: panoul din stânga cu Home și folderele din Home ---------------------------
+    local ds="$S/.trinity/share/apps/d3lphin" f nume icon sub
     install -d "$ds"
     {
         printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n<xbel>\n'
@@ -538,412 +544,33 @@ EOF
         sed 's/"%u"/%u/' /opt/trinity/share/applications/tde/d3lphin.desktop \
             | scrie "$S/.trinity/share/applications/tde/d3lphin.desktop"
     fi
-    scrie "$C/d3lphinrc" <<EOF
-[General]
-Home URL=file://$ACASA
-Editable URL=false
-Split View=false
+    seteaza_ini "$C/d3lphinrc" General "Home URL" "file://$ACASA"
+    seteaza_ini "$C/d3lphinrc" leftSidebar "Selected Page" Bookmarks
+    seteaza_ini "$C/d3lphinrc" leftSidebar Visible true
 
-[leftSidebar]
-Selected Page=Bookmarks
-Visible=true
-Width=170
-
-[rightSidebar]
-Visible=false
-EOF
-
-    # --- Culori, fonturi, iconițe, limbă (ca în Windows 10) ------------------
-    scrie "$C/kdeglobals" <<EOF
-[General]
-BrowserApplication=firefox-esr.desktop
-background=240,240,240
-foreground=0,0,0
-windowBackground=255,255,255
-windowForeground=0,0,0
-buttonBackground=225,225,225
-buttonForeground=0,0,0
-selectBackground=0,120,215
-selectForeground=255,255,255
-linkColor=0,102,204
-visitedLinkColor=102,0,153
-alternateBackground=247,247,247
-widgetStyle=q4os_tstyle02
-font=DejaVu Sans,9,-1,5,50,0,0,0,0,0
-menuFont=DejaVu Sans,9,-1,5,50,0,0,0,0,0
-taskbarFont=DejaVu Sans,9,-1,5,50,0,0,0,0,0
-toolBarFont=DejaVu Sans,9,-1,5,50,0,0,0,0,0
-fixed=DejaVu Sans Mono,9,-1,5,50,0,0,0,0,0
-XftAntialias=true
-XftHintStyle=hintslight
-XftSubPixel=rgb
-
-[WM]
-activeBackground=255,255,255
-activeBlend=255,255,255
-activeForeground=0,0,0
-activeTitleBtnBg=255,255,255
-inactiveBackground=255,255,255
-inactiveBlend=255,255,255
-inactiveForeground=153,153,153
-inactiveTitleBtnBg=255,255,255
-activeFont=DejaVu Sans,10,-1,5,50,0,0,0,0,0
-
-[Icons]
-Theme=$TEMA_ICONITE
-
-[DesktopIcons]
-Size=32
-
-[Locale]
-Language=en_US
-Country=md
-
-[KDE]
-SingleClick=false
-ShowIconsOnPushButtons=true
-
-[Paths]
-Trash[\$e]=\$HOME/Desktop/Trash/
-
-[\$Version]
-update_info=tdeaccel.upd:trinity.3/r1,mouse_cursor_theme.upd:trinity.4.99,socks.upd:trinity.0/r1,kded.upd:trinity.0,twin.upd:trinity.2Xinerama,klippershortcuts.upd:04112002
-
-# Fără „Blochează sesiunea" (meniu, Ctrl+Alt+L) în contul elev.
-[KDE Action Restrictions][\$i]
-lock_screen=false
-EOF
-
-    # --- Ferestre: albe, butoanele _ □ ✕ în dreapta, un singur spațiu de lucru
-    scrie "$C/twinrc" <<'EOF'
-[Style]
-PLUGIN=twin3_plastik
-CustomButtonPositions=true
-ButtonsOnLeft=M
-ButtonsOnRight=IAX
-ShowToolTips=true
-
-[Desktops]
-Number=1
-
-[Windows]
-FocusPolicy=ClickToFocus
-EOF
-    scrie "$C/twinplastikrc" <<'EOF'
-[General]
-TitleAlignment=AlignLeft
-TitleShadow=false
-AnimateButtons=false
-ColoredBorder=false
-MenuClose=false
-EOF
-
-    # --- Bara de jos: implicit rămâne cea din Q4OS (închisă la culoare, doar iconițe, ca în live).
-    # BARA_PERSONALIZATA=1 pune bara de mai jos (Windows 10). Atenție: în ktaskbarrc valorile sunt
-    # NUME (DisplayIconsOnly, GroupAlways), nu numere — numerele sunt ignorate de Q4OS 6.
-    if [ "$BARA_PERSONALIZATA" = "1" ]; then
-    scrie "$C/kickerrc" <<EOF
-[\$Version]
-update_info=kickerrc.upd:kde_3_1_sizeChanges,kickerrc.upd:kde_3_4_reverseLayout
-
-[General]
-Position=3
-Size=4
-CustomSize=40
-Locked=true
-Transparent=false
-UseBackgroundTheme=true
-BackgroundTheme=$RESURSE/bara.png
-ColorizeBackground=false
-ShowLeftHideButton=false
-ShowRightHideButton=false
-UseResizeHandle=false
-LegacyKMenu=false
-IExist=true
-Applets2=KMenuButton_1,ServiceButton_1,ServiceButton_2,ServiceButton_3,ServiceButton_4,ServiceButton_5,ServiceButton_6,Applet_1,Applet_2,Applet_3,DesktopButton_1
-
-[menus]
-MenuEntryFormat=NameOnly
-FirstRun=true
-Favorites=ai.storyteller.wordcraft.desktop,ai.storyteller.gridcraft.desktop,ai.storyteller.deckcraft.desktop,tde-kolourpaint.desktop,tde-kwrite.desktop,cangurul.desktop,furnica.desktop,org.thonny.Thonny.desktop,code.desktop,firefox-esr.desktop,${CHR_FAV}tde-d3lphin.desktop
-
-[KMenu]
-CustomIcon=$RESURSE/start.png
-ShowText=false
-UseSearchBar=true
-
-[buttons]
-EnableIconZoom=false
-EnableTileBackground=false
-
-[KMenuButton_1]
-FreeSpace2=0
-
-[ServiceButton_1]
-DesktopFile[\$e]=/opt/trinity/share/applications/tde/d3lphin.desktop
-StorageId[\$e]=tde-d3lphin.desktop
-FreeSpace2=0
-
-[ServiceButton_2]
-DesktopFile[\$e]=/usr/share/applications/firefox-esr.desktop
-StorageId[\$e]=firefox-esr.desktop
-FreeSpace2=0
-
-[ServiceButton_3]
-DesktopFile[\$e]=/usr/share/applications/ai.storyteller.wordcraft.desktop
-StorageId[\$e]=ai.storyteller.wordcraft.desktop
-FreeSpace2=0
-
-[ServiceButton_4]
-DesktopFile[\$e]=/usr/share/applications/ai.storyteller.gridcraft.desktop
-StorageId[\$e]=ai.storyteller.gridcraft.desktop
-FreeSpace2=0
-
-[ServiceButton_5]
-DesktopFile[\$e]=/usr/share/applications/ai.storyteller.deckcraft.desktop
-StorageId[\$e]=ai.storyteller.deckcraft.desktop
-FreeSpace2=0
-
-[ServiceButton_6]
-DesktopFile[\$e]=/opt/trinity/share/applications/tde/kolourpaint.desktop
-StorageId[\$e]=tde-kolourpaint.desktop
-FreeSpace2=0
-
-[Applet_1]
-ConfigFile[\$e]=taskbar_sala_rc
-DesktopFile[\$e]=taskbarapplet.desktop
-FreeSpace2=0.01
-
-[Applet_2]
-ConfigFile[\$e]=systemtray_panelappletrc
-DesktopFile[\$e]=systemtrayapplet.desktop
-FreeSpace2=1
-
-[Applet_3]
-ConfigFile[\$e]=clock_sala_rc
-DesktopFile[\$e]=clockapplet.desktop
-FreeSpace2=1
-
-[DesktopButton_1]
-FreeSpace2=1
-EOF
-    scrie "$C/ktaskbarrc" <<'EOF'
-[$Version]
-update_info=kickerrc.upd:kde_3_5_taskbarEnums
-
-[General]
-ShowAllWindows=true
-ShowWindowListBtn=false
-GroupTasks=GroupAlways
-DisplayIconsNText=DisplayIconsOnly
-IconSize=32
-MinimumButtonHeight=41
-SortByApp=true
-
-[Appearance]
-DrawButtons=false
-ShowButtonOnHover=true
-UseCustomColors=true
-ActiveTaskTextColor=255,255,255
-InactiveTaskTextColor=255,255,255
-TaskBackgroundColor=60,60,60
-EOF
-    scrie "$C/taskbar_sala_rc" <<'EOF'
-[General]
-UseGlobalSettings=true
-ShowAllWindows=true
-ShowWindowListBtn=false
-GroupTasks=GroupAlways
-DisplayIconsNText=DisplayIconsOnly
-IconSize=32
-MinimumButtonHeight=41
-SortByApp=true
-
-[Appearance]
-DrawButtons=false
-ShowButtonOnHover=true
-UseCustomColors=true
-ActiveTaskTextColor=255,255,255
-InactiveTaskTextColor=255,255,255
-TaskBackgroundColor=60,60,60
-EOF
-    scrie "$C/clock_sala_rc" <<'EOF'
-[General]
-Type=Plain
-
-[Plain]
-Show_Date=true
-Show_Seconds=false
-Show_DayOfWeek=false
-Foreground_Color=255,255,255
-Background_Color=32,32,32
-Font=DejaVu Sans,9,-1,5,50,0,0,0,0,0
-
-[Date]
-Foreground_Color=255,255,255
-Background_Color=32,32,32
-Font=DejaVu Sans,9,-1,5,50,0,0,0,0,0
-EOF
-    else
-        # Bara Q4OS implicită (copiată de la un cont proaspăt): închisă la culoare, doar iconițe, ceas digital.
-        # Fără ea, un cont creat din script primește bara goală din TDE (Q4OS o scrie doar la prima logare).
-        scrie "$C/kickerrc" <<'EOF'
-[$Version]
-update_info=kickerrc.upd:kde_3_1_sizeChanges,kickerrc.upd:kde_3_4_reverseLayout
-
-[Applet_1]
-ConfigFile[$e]=taskbar_panelapplet_rc
-DesktopFile[$e]=taskbarapplet.desktop
-FreeSpace2=0
-
-[Applet_3]
-ConfigFile[$e]=systemtray_panelappletrc
-DesktopFile[$e]=systemtrayapplet.desktop
-FreeSpace2=1
-
-[Applet_4]
-ConfigFile[$e]=launcher_panelapplet_modernui_rc
-DesktopFile[$e]=quicklauncher.desktop
-FreeSpace2=0
-
-[Applet_5]
-ConfigFile[$e]=clock_panelapplet_rc
-DesktopFile[$e]=clockapplet.desktop
-FreeSpace2=1
-
-[General]
-Alignment=1
-Applets2=KMenuButton_1,Applet_4,Applet_1,Applet_3,Applet_5
-BackgroundTheme=/opt/trinity/share/apps/kicker/pics/panel-gradient1-q4.png
-ColorizeBackground=true
-CustomSize=42
-ExpandSize=true
-IExist=true
-LegacyKMenu=false
-Locked=true
-OpenOnHover=true
-Size=4
-TintColor=43,49,53
-TintColorFromStyle=43,49,53
-TintValue=80
-Transparent=true
-UseBackgroundTheme=true
-UseResizeHandle=false
-panelIconWidth=48
-
-[KMenu]
-CustomIcon=kmenu
-Text=
-UseSearchBar=false
-UseSidePixmap=false
-
-[KMenuButton_1]
-FreeSpace2=0
-
-[buttons]
-EnableIconZoom=true
-EnableTileBackground=false
-
-[menus]
-Favorites=q4os-MyDocuments.desktop,q4os-controlpanel.desktop
-MenuEntryFormat=NameAndDescription
-EOF
-        scrie "$C/ktaskbarrc" <<'EOF'
-[$Version]
-update_info=kickerrc.upd:kde_3_5_taskbarEnums
-
-[Appearance]
-ActiveTaskTextColor=255,255,255
-HaloText=true
-IconSize=32
-InactiveTaskTextColor=195,195,195
-Q4ButtonFrameType=1
-TaskBackgroundColor=255,255,255
-UseCustomColors=true
-
-[General]
-CycleWheel=false
-DisplayIconsNText=DisplayIconsOnly
-MinimumButtonHeight=38
-MinimumButtonWidth=80
-SortByApp=false
-EOF
-        printf '[General]\nUseGlobalSettings=true\n' | scrie "$C/taskbar_panelapplet_rc"
-        scrie "$C/launcher_panelapplet_modernui_rc" <<'EOF'
-[General]
-Buttons=SPECIAL_BUTTON__SHOW_DESKTOP
-ConserveSpace=true
-DragEnabled=true
-IconDim=48
-EOF
-        scrie "$C/clock_panelapplet_rc" <<'EOF'
-[General]
-Type=Plain
-
-[Plain]
-Background_Color=invalid
-Font=Noto Sans UI,11,-1,5,75,0,0,0,0,0
-Foreground_Color=220,220,220
-Show_Date=false
-Use_Shadow=true
-EOF
-    fi
-
-    # --- Tastatura -----------------------------------------------------------
+    # --- Tastatura: lista din TASTATURI, comutare cu Alt+Shift (restul ca în Q4OS) ---------
     local lista="" i=0 l v
     IFS=',' read -r -a _tl <<< "$TASTATURI"; IFS=',' read -r -a _tv <<< "$VARIANTE,"
     for l in "${_tl[@]}"; do
         v="${_tv[$i]:-}"; lista+="${lista:+,}$l${v:+($v)}"; i=$((i+1))
     done
-    scrie "$C/kxkbrc" <<EOF
-[Layout]
-Use=true
-LayoutList=$lista
-Model=pc105
-Options=$COMUTARE_TASTATURA
-ResetOldOptions=true
-EnableXkbOptions=true
-ShowFlag=false
-ShowSingle=false
-EOF
+    seteaza_ini "$C/kxkbrc" Layout Use true
+    seteaza_ini "$C/kxkbrc" Layout LayoutList "$lista"
+    seteaza_ini "$C/kxkbrc" Layout Options "$COMUTARE_TASTATURA"
+    seteaza_ini "$C/kxkbrc" Layout EnableXkbOptions true
+    seteaza_ini "$C/kxkbrc" Layout ResetOldOptions true
 
-    # --- Zona de notificare (tray): fără programe de prisos, ca la contul de administrator Q4OS.
-    # Pornirea lor depinde de câte o cheie Autostart; rămân kxkb (tastatura) și kmix (volumul).
-    printf '[General]\nAutoStart=false\n'  | scrie "$C/klipperrc"          # istoricul clipboardului
-    printf '[General]\nAutostart=false\nEnabled=false\n' | scrie "$C/korgacrc"   # alarme calendar
-    printf '[General]\nAutoStart=false\n'  | scrie "$C/ksensorsrc"         # senzori de temperatură
-    printf '[General]\nAutostart=false\n'  | scrie "$C/tdehwdevicetrayrc"  # dispozitive hardware
-    printf '[General]\nAutostart=false\n'  | scrie "$C/tderandrtrayrc"     # rezoluția ecranului
+    # --- Desktop: fundalul și fără ecran de blocare (restul ca în tema Q4OS).
+    # kdesktoprc e în RESETARE, deci fundalul revine la fiecare resetare.
+    seteaza_ini "$C/kdesktoprc" Desktop0 Wallpaper "$FUNDAL"
+    seteaza_ini "$C/kdesktoprc" Desktop0 WallpaperMode ScaleAndCrop
+    seteaza_ini "$C/kdesktoprc" General CopyDesktopLinks false
+    seteaza_ini "$C/kdesktoprc" ScreenSaver Enabled false
+    seteaza_ini "$C/kdesktoprc" ScreenSaver Lock false
+    # Fără „Blochează sesiunea" (meniu, Ctrl+Alt+L) în contul elev.
+    printf '\n[KDE Action Restrictions][$i]\nlock_screen=false\n' >> "$C/kdeglobals"
 
-    # --- Desktop: fundal, fără ecran de blocare --------------------------------
-    scrie "$C/kdesktoprc" <<EOF
-[Desktop0]
-BackgroundMode=Flat
-Color1=0,60,120
-Wallpaper=$FUNDAL
-WallpaperMode=ScaleAndCrop
-MultiWallpaperMode=NoMulti
-
-[Background Common]
-CommonDesktop=true
-
-[General]
-CopyDesktopLinks=false
-SetVRoot=false
-
-[Desktop Icons]
-LockIcons=false
-AlwaysFirstItems=Acest PC.desktop,Coș de gunoi.desktop
-
-[Menubar]
-ShowMenubar=false
-
-[ScreenSaver]
-Enabled=false
-Lock=false
-EOF
-
-    # --- Dosare cu nume ca în Windows ----------------------------------------
+    # --- Dosarele din Home ---------------------------------------------------
     local cfg d
     for cfg in .config .configtde; do
         scrie "$S/$cfg/user-dirs.dirs" <<'EOF'
@@ -957,22 +584,15 @@ XDG_PICTURES_DIR="$HOME/Pictures"
 XDG_VIDEOS_DIR="$HOME/Videos"
 EOF
         echo "en_US" > "$S/$cfg/user-dirs.locale"
-        # Temă GTK pentru Firefox
-        scrie "$S/$cfg/gtk-3.0/settings.ini" <<EOF
-[Settings]
-gtk-theme-name=$TEMA_GTK
-gtk-icon-theme-name=$TEMA_ICONITE
-gtk-font-name=DejaVu Sans 9
-EOF
     done
     for d in Desktop Downloads Templates Public Documents Music Pictures Videos; do install -d "$S/$d"; done
 
-    # --- Scurtături pe Desktop ----------------------------------------------
+    # --- Iconițele de pe Desktop ---------------------------------------------
     scrie "$S/Desktop/Acest PC.desktop" <<'EOF'
 [Desktop Entry]
 Type=Link
 Name=Acest PC
-Icon=system
+Icon=computer
 URL=media:/
 EOF
     scrie "$S/Desktop/Coș de gunoi.desktop" <<'EOF'
@@ -983,69 +603,26 @@ Icon=trashcan_empty
 EmptyIcon=trashcan_empty
 URL=trash:/
 EOF
-    # Nume scurte în română în meniul Start (Kickoff afișează „GenericName").
-    local app_id gen
-    while IFS='|' read -r app_id gen; do
-        for f in "/usr/share/applications/$app_id" "/opt/trinity/share/applications/tde/$app_id"; do
-            [ -f "$f" ] || continue
-            install -D -m 644 "$f" "$S/.local/share/applications/$app_id"
-            sed -i -e '/^GenericName/d' -e "0,/^Name=.*/s//&\nGenericName=$gen/" "$S/.local/share/applications/$app_id"
-            break
-        done
-    done <<'LISTA'
-ai.storyteller.wordcraft.desktop|Documente
-ai.storyteller.gridcraft.desktop|Tabele
-ai.storyteller.deckcraft.desktop|Prezentări
-kolourpaint.desktop|Desen
-firefox-esr.desktop|Internet
-LISTA
-
     # Fără iconița „Install Q4OS" (vine de pe stick-ul de instalare).
     for cfg in .config .configtde; do
         printf '[Desktop Entry]\nType=Application\nName=calamares\nHidden=true\n' \
             | scrie "$S/$cfg/autostart/calamares-desktop-icon.desktop"
     done
-
-    # Iconițele fără poziție salvată sunt așezate de kdesktop înainte ca bara de jos să-și
-    # rezerve locul, iar ultima ajunge sub marginea ecranului. „Sortează" (rearrangeIcons)
-    # le pune în coloane după spațiul real. Rulează doar cât timp Desktopul vine din acest
-    # șablon (semnul Desktop/.aranjeaza-iconitele, refăcut la fiecare resetare); un șablon
-    # salvat cu „cont-elev salveaza" nu mai are semnul, deci așezarea profesorului rămâne.
-    scrie /usr/local/bin/sala-aranjeaza-iconite <<'EOF'
-#!/bin/sh
-# Instalat de configurare-q4os.sh — așază iconițele de pe Desktop în coloane.
-semn="$HOME/Desktop/.aranjeaza-iconitele"
-[ -e "$semn" ] || exit 0
-PATH="/opt/trinity/bin:$PATH"
-i=0
-until dcop kicker >/dev/null 2>&1 && dcop kdesktop KDesktopIface >/dev/null 2>&1; do
-    i=$((i + 1)); [ "$i" -lt 60 ] || exit 0
-    sleep 1
-done
-sleep 3   # bara își rezervă locul, iar kdesktop află noua zonă liberă
-dcop kdesktop KDesktopIface rearrangeIcons >/dev/null 2>&1 && rm -f "$semn"
-EOF
-    chmod 755 /usr/local/bin/sala-aranjeaza-iconite
-    : > "$S/Desktop/.aranjeaza-iconitele"
-    for cfg in .config .configtde; do
-        printf '[Desktop Entry]\nType=Application\nName=Aranjează iconițele\nExec=/usr/local/bin/sala-aranjeaza-iconite\nNoDisplay=true\nX-TDE-autostart-phase=2\n' \
-            | scrie "$S/$cfg/autostart/sala-aranjeaza-iconite.desktop"
-    done
-
     # Trinity afișează și legăturile sale implicite (My Computer, Web Browser...);
     # o copie personală cu Hidden=true le ascunde.
     for f in /opt/trinity/share/apps/kdesktop/Desktop/*; do
         [ -f "$f" ] || continue
         printf '[Desktop Entry]\nHidden=true\n' | scrie "$S/.trinity/share/apps/kdesktop/Desktop/$(basename "$f")"
     done
-    local app f
-    for app in /usr/share/applications/ai.storyteller.wordcraft.desktop /usr/share/applications/ai.storyteller.gridcraft.desktop \
+    local app
+    for app in /usr/share/applications/firefox-esr.desktop /usr/share/applications/chromium.desktop \
+               /usr/share/applications/ai.storyteller.wordcraft.desktop /usr/share/applications/ai.storyteller.gridcraft.desktop \
                /usr/share/applications/ai.storyteller.deckcraft.desktop /opt/trinity/share/applications/tde/kolourpaint.desktop \
                /opt/trinity/share/applications/tde/kwrite.desktop \
                /usr/share/applications/cangurul.desktop /usr/share/applications/furnica.desktop \
-               /usr/share/applications/org.thonny.Thonny.desktop /usr/share/applications/code.desktop \
-               /usr/share/applications/firefox-esr.desktop $CHR_DESK; do
-        if [ -e "$app" ]; then install -m 755 "$app" "$S/Desktop/$(basename "$app")"; else avert "Lipsește $app"; fi
+               /usr/share/applications/org.thonny.Thonny.desktop /usr/share/applications/code.desktop; do
+        if [ -e "$app" ]; then install -m 755 "$app" "$S/Desktop/$(basename "$app")"
+        elif [ "$app" != /usr/share/applications/chromium.desktop ] || [ "$CHROMIUM" = 1 ]; then avert "Lipsește $app"; fi
     done
 
     # Pe Desktop programele se numesc ca analogul din Windows (Firefox, Paint, Notepad).
@@ -1063,6 +640,21 @@ EOF
     denumeste kolourpaint.desktop Paint
     denumeste kwrite.desktop Notepad
     denumeste chromium.desktop Chromium
+
+    # Pozițiile iconițelor (grila temei Q4OS: 92x114), câte ICONITE_PE_COLOANA pe coloană. Fără ele, kdesktop
+    # umple coloana pe toată înălțimea ecranului și ultima iconiță ajunge sub bara de jos.
+    local n=0
+    {
+        for f in "Acest PC.desktop" "Coș de gunoi.desktop" firefox-esr.desktop chromium.desktop \
+                 ai.storyteller.wordcraft.desktop ai.storyteller.gridcraft.desktop ai.storyteller.deckcraft.desktop \
+                 kolourpaint.desktop kwrite.desktop cangurul.desktop furnica.desktop \
+                 org.thonny.Thonny.desktop code.desktop; do
+            [ -e "$S/Desktop/$f" ] || continue
+            printf '[IconPosition::%s]\nXabs=%d\nYabs=%d\n\n' "$f" \
+                $((10 + n / ICONITE_PE_COLOANA * 92)) $((11 + n % ICONITE_PE_COLOANA * 114))
+            n=$((n + 1))
+        done
+    } | scrie "$S/.trinity/share/apps/kdesktop/IconPositions"
 
     # --- Visual Studio Code: fără telemetrie, fără pagina de bun-venit, fără keyring --------
     local vsc
@@ -1112,7 +704,7 @@ EOF
         avert "Șablonul vechi e păstrat în $DATE_DIR/sablon.anterior"
     fi
     mv "$S" "$SABLON"
-    ok "Profil Trinity: bară jos închisă, meniu Start, ferestre albe, $TEMA_ICONITE"
+    ok "Profilul elevului: aspectul Q4OS, fundalul și iconițele de pe Desktop"
 }
 
 # =============================================================================
@@ -1124,7 +716,7 @@ instaleaza_scripturi() {
 # Instalat de configurare-q4os.sh — administrarea contului comun al elevilor.
 ELEV="$ELEV_USER"
 DATE_DIR="$DATE_DIR"
-RESETARE="$RESETARE"   # dosarele care se refac la resetare ("tot" = tot contul)
+RESETARE="$RESETARE"   # dosarele și fișierele care se refac la resetare ("tot" = tot contul)
 EOF
     cat >> /usr/local/sbin/cont-elev <<'EOF'
 set -euo pipefail
@@ -1272,26 +864,6 @@ EOF
 }
 
 # =============================================================================
-seteaza_tdmrc() {   # $1 = secțiune, $2 = cheie, $3 = valoare
-    python3 - "$TDM_DIR/tdmrc" "$1" "$2" "$3" <<'PY'
-import sys, re
-path, sect, key, val = sys.argv[1:]
-lines = open(path).read().split("\n")
-start = next((i for i, l in enumerate(lines) if l.strip() == f"[{sect}]"), None)
-if start is None:
-    lines += ["", f"[{sect}]", f"{key}={val}"]
-else:
-    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("[")), len(lines))
-    for i in range(start + 1, end):
-        if re.match(rf"#?\s*{re.escape(key)}\s*=", lines[i]):
-            lines[i] = f"{key}={val}"
-            break
-    else:
-        lines.insert(start + 1, f"{key}={val}")
-open(path, "w").write("\n".join(lines))
-PY
-}
-
 creeaza_cont_elev() {
     pas "Contul „$ELEV_USER\""
     if ! id "$ELEV_USER" >/dev/null 2>&1; then
@@ -1312,12 +884,12 @@ creeaza_cont_elev() {
 
     [ -f "$TDM_DIR/tdmrc.inainte-de-sala" ] || cp -a "$TDM_DIR/tdmrc" "$TDM_DIR/tdmrc.inainte-de-sala"
     if [ "$AUTOLOGIN" = "1" ]; then
-        seteaza_tdmrc "X-:0-Core" AutoLoginEnable true
-        seteaza_tdmrc "X-:0-Core" AutoLoginUser "$ELEV_USER"
-        seteaza_tdmrc "X-:0-Core" AutoLoginAgain false
+        seteaza_ini "$TDM_DIR/tdmrc" "X-:0-Core" AutoLoginEnable true
+        seteaza_ini "$TDM_DIR/tdmrc" "X-:0-Core" AutoLoginUser "$ELEV_USER"
+        seteaza_ini "$TDM_DIR/tdmrc" "X-:0-Core" AutoLoginAgain false
         ok "La pornire intră automat în contul elev"
     else
-        seteaza_tdmrc "X-:0-Core" AutoLoginEnable false
+        seteaza_ini "$TDM_DIR/tdmrc" "X-:0-Core" AutoLoginEnable false
     fi
     ok "Ecranul de logare (TDM) resetează contul la intrare și la ieșire"
 
@@ -1341,7 +913,7 @@ rezumat() {
   Repornește calculatorul:  sudo reboot
 
   • Contul elevilor: „$ELEV_USER" (parola „$ELEV_PAROLA")$( [ "$AUTOLOGIN" = 1 ] && echo ", intră automat la pornire")
-  • La ieșire și la repornire se refac: $( [ "$RESETARE" = tot ] && echo "tot contul" || echo "$RESETARE" | sed "s/\.local\/share\/Trash/Coșul de gunoi/" )
+  • La ieșire și la repornire se refac: $( [ "$RESETARE" = tot ] && echo "tot contul" || echo "$RESETARE" | sed -e "s/\.local\/share\/Trash/Coșul de gunoi/" -e "s/\.trinity\/share\/config\/kdesktoprc/fundalul/" -e "s/ \.trinity\/share\/apps\/kdesktop//" )
   • Profesorul: ieși din sesiune și alege contul tău în ecranul de logare.
   • Ajutor pentru contul elev:  sudo cont-elev ajutor
   • Setările vechi ale ecranului de logare: $TDM_DIR/*.inainte-de-sala
@@ -1361,7 +933,7 @@ main() {
     instaleaza_chromium
     optimizeaza_memoria
     seteaza_tastatura
-    instaleaza_teme
+    pregateste_fundal
     instaleaza_scripturi
     construieste_sablon
     creeaza_cont_elev
