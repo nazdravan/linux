@@ -217,7 +217,6 @@ Diferențe față de Mint:
 | Notepad | Xed | KWrite (versiunea Trinity) |
 | Browser | Firefox, Chromium | Firefox ESR, Chromium |
 | Asistentul Q4OS de la prima logare | — | dezactivat pentru elev |
-| Blocarea ecranului | dezactivată | dezactivată: butonul „Lock” din meniu rămâne, dar pentru elev nu face nimic |
 | Resetarea contului | LightDM | ecranul de logare **TDM**: `/etc/trinity/tdm/Xstartup` și `Xreset` + serviciul systemd de la pornire |
 
 Profilul elevului pornește de la cel pe care Q4OS îl dă oricărui cont nou

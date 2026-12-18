@@ -30,9 +30,7 @@ resetează. Utilizatorul (profesor de informatică) scrie în română — răsp
   iar `.extrdq4.stp` oprește `populate_homedir.service` (ar suprascrie profilul);
   legăturile implicite de pe Desktop vin din `/opt/trinity/share/apps/kdesktop/Desktop` și se ascund cu
   copii `Hidden=true` în `~/.trinity/share/apps/kdesktop/Desktop`. Test: VM-ul `~/VMs/q4os-sala`
-  (SSH root pe portul 2222). Butonul „Lock” din meniul Bourbon (`KQ4Menu`) nu se poate ascunde și ignoră
-  `lock_screen`; elevul primește ACL `u:elev:---` pe `/opt/trinity/bin/kdesktop_lock` (refăcut de hook-ul
-  apt `99sala-blocare-elev`), deci butonul nu face nimic. Resetarea: hook-uri în TDM `Xstartup`/`Xreset`.
+  (SSH root pe portul 2222). Resetarea: hook-uri în TDM `Xstartup`/`Xreset`.
 - `instalare.sh` — instalare dintr-o comandă (`sudo bash -c "$(curl -fsSL …/instalare.sh)"`): recunoaște
   Mint/antiX/Q4OS după `/etc/linuxmint/info`, `/etc/antix-version`, `/etc/q4os_version` și rulează scriptul
   potrivit descărcat din `raw.githubusercontent.com/nazdravan/linux/main` (`SURSA=` îl schimbă, `VARIANTA=` forțează).
