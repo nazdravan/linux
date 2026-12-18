@@ -98,6 +98,11 @@ fi
 
 # -----------------------------------------------------------------------------
 pas "Contul $ELEV_USER"
+# Q4OS: elevul nu avea voie să ruleze programul de blocare a ecranului (ACL + hook apt).
+rm -f /etc/apt/apt.conf.d/99sala-blocare-elev
+if [ -f /opt/trinity/bin/kdesktop_lock ] && command -v setfacl >/dev/null 2>&1; then
+    setfacl -x "u:$ELEV_USER" /opt/trinity/bin/kdesktop_lock 2>/dev/null || true
+fi
 if [ "$PASTREAZA_ELEV" = "1" ]; then
     ok "Contul rămâne (PASTREAZA_ELEV=1)"
 elif id "$ELEV_USER" >/dev/null 2>&1; then

@@ -147,7 +147,7 @@ instaleaza_pachete() {
     fi
 
     apt-get "${apt_opt[@]}" install --no-install-recommends \
-        rsync unzip wget python3 zram-tools earlyoom \
+        rsync unzip wget python3 acl zram-tools earlyoom \
         firefox-esr dolphin-trinity kolourpaint-trinity kate-trinity vlc
     ok "Firefox, KolourPaint (în loc de Paint), KWrite (în loc de Notepad), VLC, zram, earlyoom"
 
@@ -881,6 +881,19 @@ creeaza_cont_elev() {
         if id -nG "$ELEV_USER" | tr ' ' '\n' | grep -x "$g" >/dev/null; then gpasswd -d "$ELEV_USER" "$g" >/dev/null; fi
     done
     ok "Fără drepturi de administrator, parola: $ELEV_PAROLA"
+
+    # Butonul „Lock" din meniul Q4OS (Bourbon) nu se poate ascunde și nu ține cont de
+    # interdicția lock_screen. Elevul nu are voie să ruleze programul de blocare (ACL), deci
+    # butonul nu face nimic; hook-ul apt pune ACL-ul înapoi după actualizarea pachetului TDE.
+    local blocare=/opt/trinity/bin/kdesktop_lock
+    if [ -f "$blocare" ] && command -v setfacl >/dev/null 2>&1; then
+        setfacl -m "u:$ELEV_USER:---" "$blocare"
+        printf 'DPkg::Post-Invoke { "setfacl -m u:%s:--- %s 2>/dev/null || true"; };\n' "$ELEV_USER" "$blocare" \
+            > /etc/apt/apt.conf.d/99sala-blocare-elev
+        ok "Elevul nu poate bloca ecranul (butonul Lock nu face nimic)"
+    else
+        avert "Nu am putut opri blocarea ecranului pentru elev"; PASI_ESUATI+=("blocarea ecranului")
+    fi
 
     [ -f "$TDM_DIR/tdmrc.inainte-de-sala" ] || cp -a "$TDM_DIR/tdmrc" "$TDM_DIR/tdmrc.inainte-de-sala"
     if [ "$AUTOLOGIN" = "1" ]; then
