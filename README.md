@@ -20,7 +20,7 @@ Mai jos e descrisă varianta Mint; diferențele sunt la [Varianta antiX](#varian
 
 | | |
 |---|---|
-| **Aspect Windows 10** | bara jos, meniu Start, ceas și dată în dreapta, „Arată desktopul" în colț, temă și iconițe Windows 10, fundalul din `img/fundal.jpg`, un singur spațiu de lucru |
+| **Aspect Windows 10** | bara și meniul Start rămân cele implicite din Mint; temă și iconițe Windows 10, fundalul din `img/fundal.jpg`, un singur spațiu de lucru |
 | **Programe** | [ArtCraft](https://getartcraft.com/apps) WordCraft / GridCraft / DeckCraft (în loc de Word / Excel / PowerPoint), PDFCraft (PDF), LibreOffice de rezervă, KolourPaint (în loc de Paint), un editor de text simplu (în loc de Notepad), Firefox și Chromium, VLC (filme, muzică); pentru algoritmi și programare **Cangurul**, **Furnica**, **Thonny** (Python) și **Visual Studio Code** |
 | **Ca în Office** | WordCraft, GridCraft și DeckCraft au panglică ca Office și lucrează direct cu **.docx, .xlsx, .pptx**; se descarcă de pe GitHub (ultima versiune, verificată cu SHA256) |
 | **2 GB RAM + HDD** | zram (memorie comprimată), earlyoom (închide o filă de browser în loc să blocheze calculatorul; nu închide niciodată programele de birou), BFQ pentru HDD, fără efecte grafice, Firefox cu uBlock Origin și mai puține procese |
@@ -184,7 +184,7 @@ Diferențe față de Mint:
 | | Mint | antiX |
 |---|---|---|
 | Desktop | XFCE cu temă Windows 10 | IceWM cu tema **Scoala-Win10** generată de script (bară închisă jos, ferestre albe cu butoane _ □ ✕, meniu Start întunecat) + desktop zzzfm |
-| Meniul Start | Whisker Menu | meniu simplu: Documente, Tabele, Prezentări, Desen, Internet, Fișiere, *Toate programele* |
+| Meniul Start | Whisker Menu (implicit) | meniu simplu: Documente, Tabele, Prezentări, Desen, Internet, Fișiere, *Toate programele* |
 | Paint | KolourPaint | **Drawing** (KolourPaint nu se poate instala pe antiX: are nevoie de systemd) |
 | Notepad | Xed | Mousepad (pe Desktop: „Notepad") |
 | Browser | Firefox, Chromium | Firefox ESR, Chromium |

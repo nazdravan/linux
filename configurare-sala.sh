@@ -543,98 +543,7 @@ construieste_sablon() {
     PAINT="$(gaseste_lansator org.kde.kolourpaint.desktop kolourpaint.desktop)"
     NOTEPAD="$(gaseste_lansator org.x.editor.desktop xed.desktop org.xfce.mousepad.desktop)"
 
-    # --- Bara de jos ca în Windows 10 ---------------------------------------
-    scrie "$X/xfce4-panel.xml" <<'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<channel name="xfce4-panel" version="1.0">
-  <property name="configver" type="int" value="2"/>
-  <property name="panels" type="array">
-    <value type="int" value="1"/>
-    <property name="dark-mode" type="bool" value="true"/>
-    <property name="panel-1" type="empty">
-      <property name="position" type="string" value="p=8;x=0;y=0"/>
-      <property name="length" type="uint" value="100"/>
-      <property name="position-locked" type="bool" value="true"/>
-      <property name="size" type="uint" value="40"/>
-      <property name="icon-size" type="uint" value="24"/>
-      <property name="nrows" type="uint" value="1"/>
-      <property name="plugin-ids" type="array">
-        <value type="int" value="1"/>
-        <value type="int" value="9"/>
-        <value type="int" value="10"/>
-        <value type="int" value="2"/>
-        <value type="int" value="3"/>
-        <value type="int" value="4"/>
-        <value type="int" value="5"/>
-        <value type="int" value="6"/>
-        <value type="int" value="7"/>
-        <value type="int" value="8"/>
-      </property>
-    </property>
-  </property>
-  <property name="plugins" type="empty">
-    <property name="plugin-1" type="string" value="whiskermenu"/>
-    <property name="plugin-9" type="string" value="launcher">
-      <property name="items" type="array">
-        <value type="string" value="fisiere.desktop"/>
-      </property>
-    </property>
-    <property name="plugin-10" type="string" value="launcher">
-      <property name="items" type="array">
-        <value type="string" value="browser.desktop"/>
-      </property>
-    </property>
-    <property name="plugin-2" type="string" value="tasklist">
-      <property name="show-labels" type="bool" value="false"/>
-      <property name="flat-buttons" type="bool" value="true"/>
-      <property name="show-handle" type="bool" value="false"/>
-      <property name="include-all-workspaces" type="bool" value="true"/>
-    </property>
-    <property name="plugin-3" type="string" value="separator">
-      <property name="expand" type="bool" value="true"/>
-      <property name="style" type="uint" value="0"/>
-    </property>
-    <property name="plugin-4" type="string" value="systray">
-      <property name="square-icons" type="bool" value="true"/>
-    </property>
-    <property name="plugin-5" type="string" value="pulseaudio">
-      <property name="enable-keyboard-shortcuts" type="bool" value="true"/>
-    </property>
-    <property name="plugin-6" type="string" value="xkb">
-      <property name="display-type" type="uint" value="2"/>
-      <property name="group-policy" type="uint" value="0"/>
-    </property>
-    <property name="plugin-7" type="string" value="clock">
-      <property name="mode" type="uint" value="2"/>
-      <property name="digital-layout" type="uint" value="1"/>
-      <property name="digital-time-format" type="string" value="%H:%M"/>
-      <property name="digital-date-format" type="string" value="%d.%m.%Y"/>
-      <property name="tooltip-format" type="string" value="%A, %d %B %Y"/>
-    </property>
-    <property name="plugin-8" type="string" value="showdesktop"/>
-  </property>
-</channel>
-EOF
-    copiaza_lansator "$THUNAR"  "$S/.config/xfce4/panel/launcher-9/fisiere.desktop"  || avert "Lipsește $THUNAR"
-    copiaza_lansator "$FIREFOX" "$S/.config/xfce4/panel/launcher-10/browser.desktop" || avert "Lipsește $FIREFOX"
-
-    # --- Meniul Start --------------------------------------------------------
-    scrie "$S/.config/xfce4/panel/whiskermenu-1.rc" <<EOF
-favorites=$WORD,$EXCEL,$PPT,$PAINT,$NOTEPAD,$CANGUR,$FURNICA,$THONNY,$VSCODE,$FIREFOX,${CHROMIUM_L:+$CHROMIUM_L,}$THUNAR
-button-icon=start-here
-button-single-row=false
-show-button-title=false
-show-button-icon=true
-launcher-show-name=true
-launcher-show-description=false
-position-search-alternate=true
-position-commands-alternate=true
-show-command-lockscreen=false
-show-command-switchuser=false
-position-categories-alternate=false
-menu-width=520
-menu-height=560
-EOF
+    # Bara de jos și meniul Start rămân cele implicite din Mint (fără xfce4-panel.xml / whiskermenu).
 
     # --- Temă, ferestre, sesiune ---------------------------------------------
     scrie "$X/xsettings.xml" <<EOF
@@ -797,7 +706,7 @@ EOF
         avert "Șablonul vechi e păstrat în $DATE_DIR/sablon.anterior"
     fi
     mv "$S" "$SABLON"
-    ok "Profil: bară jos, meniu Start, temă $TEMA_GTK / $TEMA_ICONITE, scurtături pe Desktop"
+    ok "Profil: temă $TEMA_GTK / $TEMA_ICONITE, scurtături pe Desktop"
 }
 
 # =============================================================================
